@@ -1,0 +1,3451 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
+  <title>前後對比滑桿工具｜Before / After Image Comparison Slider（離線版）</title>
+  <style>
+    :root {
+      --bg-app: #121417;
+      --bg-panel: #1a1d22;
+      --bg-panel-elevated: #23272f;
+      --bg-hover: #2d323c;
+      --bg-active: #3b82f6;
+      --bg-active-subtle: rgba(59, 130, 246, 0.18);
+      --border: #2e3440;
+      --border-strong: #434c5e;
+      --text-main: #eef2f6;
+      --text-muted: #9aa4b2;
+      --text-dim: #697586;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", "Ubuntu", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ==================== Topbar ==================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-right: 4px;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #3b82f6 0%, #3b82f6 50%, #10b981 50%, #10b981 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-icon::after {
+      content: "";
+      width: 2px;
+      height: 20px;
+      background: #fff;
+      border-radius: 1px;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+    }
+
+    .privacy-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      white-space: nowrap;
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-panel-elevated);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.06s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn.active {
+      background: var(--bg-active-subtle);
+      border-color: var(--accent);
+      color: #93c5fd;
+    }
+
+    .btn.icon-only {
+      padding: 0 8px;
+      min-width: 30px;
+    }
+
+    .btn-slot-left {
+      border-left: 3px solid #3b82f6;
+    }
+
+    .btn-slot-right {
+      border-left: 3px solid #10b981;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-app);
+      padding: 2px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .segmented .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 5px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .segmented .seg-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .segmented .seg-btn.active {
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      opacity: 0.72;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .divider-v {
+      width: 1px;
+      height: 20px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .zoom-readout {
+      min-width: 54px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* ==================== Contextual Subbar ==================== */
+    .subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 5px 12px;
+      background: #16191e;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      min-height: 38px;
+      z-index: 19;
+    }
+
+    .subbar-left, .subbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .ctrl-group label {
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    select.select-sm {
+      height: 26px;
+      padding: 0 7px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-panel-elevated);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.select-sm:hover {
+      border-color: var(--border-strong);
+    }
+
+    .val-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-main);
+      background: var(--bg-panel-elevated);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      min-width: 38px;
+      text-align: center;
+    }
+
+    .diff-stat-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .bg-swatch-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bg-swatch {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+    }
+
+    .bg-swatch:hover {
+      transform: scale(1.08);
+    }
+
+    .bg-swatch.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.4);
+    }
+
+    .bg-swatch.dark { background: #121417; }
+    .bg-swatch.black { background: #000000; }
+    .bg-swatch.white { background: #f8fafc; }
+    .bg-swatch.checker {
+      background-color: #cbd5e1;
+      background-image:
+        linear-gradient(45deg, #64748b 25%, transparent 25%),
+        linear-gradient(-45deg, #64748b 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #64748b 75%),
+        linear-gradient(-45deg, transparent 75%, #64748b 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+    }
+
+    /* ==================== Main Stage ==================== */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      touch-action: none;
+      background: #121417;
+    }
+
+    .stage.bg-dark { background: #121417; }
+    .stage.bg-black { background: #000000; }
+    .stage.bg-white { background: #f1f5f9; }
+    .stage.bg-checker {
+      background-color: #22262e;
+      background-image:
+        linear-gradient(45deg, #2e3440 25%, transparent 25%),
+        linear-gradient(-45deg, #2e3440 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2e3440 75%),
+        linear-gradient(-45deg, transparent 75%, #2e3440 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+
+    #mainCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating Labels */
+    .corner-label {
+      position: absolute;
+      top: 14px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 18, 24, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 600;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .corner-label.left {
+      left: 14px;
+      border-left: 3px solid #3b82f6;
+    }
+
+    .corner-label.right {
+      right: 14px;
+      border-right: 3px solid #10b981;
+    }
+
+    .corner-label input {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      width: 120px;
+      outline: none;
+      border-bottom: 1px dashed transparent;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .corner-label.right input {
+      text-align: right;
+    }
+
+    .corner-label input:focus {
+      border-bottom-color: var(--accent);
+    }
+
+    .peek-banner {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.92);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12.5px;
+      box-shadow: var(--shadow-md);
+      pointer-events: none;
+      display: none;
+    }
+
+    .peek-banner.visible {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Pixel Inspector HUD */
+    .inspector-hud {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 18, 24, 0.84);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-main);
+      pointer-events: none;
+      box-shadow: var(--shadow-md);
+    }
+
+    .inspector-hud.hidden {
+      display: none;
+    }
+
+    .swatch-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      vertical-align: -2px;
+      margin-right: 4px;
+    }
+
+    .delta-chip {
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .delta-chip.has-diff {
+      background: rgba(245, 158, 11, 0.22);
+      color: #fcd34d;
+    }
+
+    /* Minimap */
+    .minimap-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      z-index: 10;
+      background: rgba(15, 18, 24, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: var(--radius-md);
+      padding: 4px;
+      box-shadow: var(--shadow-md);
+      cursor: crosshair;
+    }
+
+    .minimap-wrap.hidden {
+      display: none;
+    }
+
+    #minimapCanvas {
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* Drag & Drop Overlay */
+    .drop-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(12, 15, 20, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      gap: 16px;
+      padding: 24px;
+    }
+
+    .drop-overlay.visible {
+      display: grid;
+    }
+
+    .drop-zone-card {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 20px;
+      text-align: center;
+      background: rgba(30, 35, 45, 0.55);
+      transition: all 0.15s ease;
+    }
+
+    .drop-zone-card.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.18);
+      transform: scale(1.01);
+    }
+
+    .drop-zone-card.zone-right.active {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.18);
+    }
+
+    .drop-zone-icon {
+      font-size: 34px;
+    }
+
+    .drop-zone-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .drop-zone-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ==================== Multi-Pair Queue Tray ==================== */
+    .queue-tray {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: #15181d;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .queue-tray.hidden {
+      display: none;
+    }
+
+    .queue-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .pair-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-panel-elevated);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      transition: all 0.14s ease;
+    }
+
+    .pair-card:hover {
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .pair-card.active {
+      border-color: var(--accent);
+      background: var(--bg-active-subtle);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .pair-thumbs {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .pair-thumbs img {
+      width: 22px;
+      height: 16px;
+      object-fit: cover;
+      border-radius: 2px;
+      background: #000;
+    }
+
+    /* ==================== Status Footer ==================== */
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 5px 12px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      z-index: 20;
+    }
+
+    .status-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      max-width: 38%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dot-left {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #3b82f6;
+      flex-shrink: 0;
+    }
+
+    .dot-right {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      flex-shrink: 0;
+    }
+
+    .status-hint {
+      color: var(--text-dim);
+      text-align: center;
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==================== Toast & Modal ==================== */
+    .toast {
+      position: fixed;
+      bottom: 46px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: rgba(20, 24, 31, 0.95);
+      border: 1px solid var(--border-strong);
+      color: #fff;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      padding: 20px 24px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .shortcut-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px 20px;
+      margin-bottom: 16px;
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 12.5px;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--bg-panel-elevated);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #fff;
+    }
+
+    .tips-box {
+      background: var(--bg-panel-elevated);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      border-left: 3px solid var(--accent);
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    .tips-box strong {
+      color: var(--text-main);
+    }
+
+    @media (max-width: 900px) {
+      .privacy-badge, .status-hint { display: none; }
+      .status-meta { max-width: 48%; }
+      .drop-overlay { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Hidden File Inputs -->
+    <input type="file" id="fileInputLeft" accept="image/*" hidden>
+    <input type="file" id="fileInputRight" accept="image/*" hidden>
+    <input type="file" id="fileInputBatch" accept="image/*" multiple hidden>
+
+    <!-- ==================== Top Toolbar ==================== -->
+    <header class="topbar">
+      <div class="topbar-group">
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true"></span>
+          <span class="brand-title" data-i18n="appTitle">前後對比滑桿</span>
+          <span class="privacy-badge" data-i18n="privacyBadge" title="Content-Security-Policy 已阻斷所有對外網路連線，照片 100% 留在本機記憶體">🔒 本機離線・絕不上傳</span>
+        </div>
+
+        <button class="btn btn-slot-left" id="btnLoadLeft" title="載入左邊圖片 (Before)">
+          <span>📂</span> <span data-i18n="loadLeft">左圖 (Before)</span>
+        </button>
+        <button class="btn icon-only" id="btnSwap" title="對調左右圖片 (快捷鍵 S)">
+          ⇄
+        </button>
+        <button class="btn btn-slot-right" id="btnLoadRight" title="載入右邊圖片 (After)">
+          <span>📂</span> <span data-i18n="loadRight">右圖 (After)</span>
+        </button>
+        <button class="btn" id="btnDemo" title="載入內建離線測試圖（含浮水印、銳利度、色調差異）">
+          <span>✨</span> <span data-i18n="demoBtn">範例圖</span>
+        </button>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="topbar-group">
+        <div class="segmented" id="modeSegmented" role="tablist" aria-label="檢視模式">
+          <button class="seg-btn active" data-mode="slider" title="左右或上下拉動分隔線 (快捷鍵 1)">
+            <span data-i18n="modeSlider">分隔滑桿</span> <span class="kbd-hint">1</span>
+          </button>
+          <button class="seg-btn" data-mode="diff" title="計算像素差異並放大倍率，專抓隱藏浮水印與壓縮痕跡 (快捷鍵 2)">
+            <span data-i18n="modeDiff">差異高亮</span> <span class="kbd-hint">2</span>
+          </button>
+          <button class="seg-btn" data-mode="flicker" title="同位置瞬間閃爍切換，人眼對微小色調與銳利度最敏感 (快捷鍵 3)">
+            <span data-i18n="modeFlicker">閃爍切換</span> <span class="kbd-hint">3</span>
+          </button>
+          <button class="seg-btn" data-mode="onion" title="半透明疊合兩張圖，檢查位移與對齊度 (快捷鍵 4)">
+            <span data-i18n="modeOnion">疊圖透明</span> <span class="kbd-hint">4</span>
+          </button>
+          <button class="seg-btn" data-mode="loupe" title="游標變成雙分割高倍放大鏡巡檢細節 (快捷鍵 5)">
+            <span data-i18n="modeLoupe">放大鏡</span> <span class="kbd-hint">5</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zoom & Utility -->
+      <div class="topbar-group">
+        <button class="btn icon-only" id="btnZoomOut" title="縮小 (-)">−</button>
+        <button class="btn zoom-readout" id="btnZoomReset" title="點擊適應視窗 (快捷鍵 F / 0)">100%</button>
+        <button class="btn icon-only" id="btnZoomIn" title="放大 (+)">+</button>
+        <button class="btn" id="btnZoom1to1" title="1:1 原始像素檢視 (快捷鍵 Z)">1:1</button>
+        <button class="btn" id="btnPixelated" title="放大時關閉平滑模糊，顯示銳利像素網格 (快捷鍵 P)">
+          <span data-i18n="pixelGrid">像素網格</span>
+        </button>
+
+        <span class="divider-v"></span>
+
+        <button class="btn primary" id="btnExport" title="將目前畫面與分隔線匯出為 PNG 圖片">
+          <span>📷</span> <span data-i18n="exportBtn">匯出 PNG</span>
+        </button>
+        <button class="btn icon-only" id="btnLang" title="切換繁體中文 / English">EN</button>
+        <button class="btn icon-only" id="btnHelp" title="快捷鍵與檢查技巧說明 (?)">?</button>
+      </div>
+    </header>
+
+    <!-- ==================== Contextual Subbar ==================== -->
+    <div class="subbar">
+      <div class="subbar-left">
+        <!-- Slider Mode Controls -->
+        <div class="ctrl-group mode-panel" id="panelSlider">
+          <button class="btn" id="btnSplitAxis" title="切換垂直（左右拉）或水平（上下拉）分隔線 (快捷鍵 X)">
+            <span id="splitAxisText">┃ 左右拉動</span>
+          </button>
+          <label for="rangeSplit" data-i18n="splitPosLabel">分隔位置</label>
+          <input type="range" id="rangeSplit" min="0" max="1000" value="500">
+          <span class="val-pill" id="valSplit">50%</span>
+          <button class="btn" id="btnCenterSplit" data-i18n="centerBtn">置中</button>
+        </div>
+
+        <!-- Diff Mode Controls -->
+        <div class="ctrl-group mode-panel" id="panelDiff" style="display:none;">
+          <label for="rangeDiffGain" data-i18n="diffGainLabel">差異放大 (抓浮水印)</label>
+          <input type="range" id="rangeDiffGain" min="1" max="25" step="1" value="8">
+          <span class="val-pill" id="valDiffGain">8x</span>
+          <select class="select-sm" id="selDiffStyle" title="差異視覺化色彩模式">
+            <option value="heatmap" data-i18n="diffHeatmap">🔥 熱力圖 (藍→紅→黃)</option>
+            <option value="rgb" data-i18n="diffRgb">🎨 RGB 原始色差</option>
+            <option value="invert" data-i18n="diffInvert">📄 白底黑點 (適合印出/報告)</option>
+          </select>
+          <span class="diff-stat-badge" id="diffStatsBadge" title="兩張圖之間的像素差異統計">ΔMax: 0 · 差異像素: 0%</span>
+        </div>
+
+        <!-- Flicker Mode Controls -->
+        <div class="ctrl-group mode-panel" id="panelFlicker" style="display:none;">
+          <button class="btn active" id="btnFlickerToggle">◀ 顯示中：左圖 (Before)</button>
+          <label>
+            <input type="checkbox" id="chkAutoFlicker"> <span data-i18n="autoFlicker">自動閃爍</span>
+          </label>
+          <select class="select-sm" id="selFlickerSpeed">
+            <option value="350">極快 (0.35s)</option>
+            <option value="700" selected>適中 (0.7s)</option>
+            <option value="1300">慢速 (1.3s)</option>
+          </select>
+        </div>
+
+        <!-- Onion Mode Controls -->
+        <div class="ctrl-group mode-panel" id="panelOnion" style="display:none;">
+          <label for="rangeOnion" data-i18n="onionLabel">右圖不透明度</label>
+          <input type="range" id="rangeOnion" min="0" max="100" value="50">
+          <span class="val-pill" id="valOnion">50%</span>
+        </div>
+
+        <!-- Loupe Mode Controls -->
+        <div class="ctrl-group mode-panel" id="panelLoupe" style="display:none;">
+          <label for="selLoupeZoom" data-i18n="loupeZoomLabel">放大鏡倍率</label>
+          <select class="select-sm" id="selLoupeZoom">
+            <option value="2">2x</option>
+            <option value="4" selected>4x</option>
+            <option value="8">8x</option>
+            <option value="12">12x</option>
+          </select>
+          <label for="rangeLoupeSize" data-i18n="loupeSizeLabel">鏡片大小</label>
+          <input type="range" id="rangeLoupeSize" min="150" max="380" step="10" value="250">
+          <span class="val-pill" id="valLoupeSize">250px</span>
+          <select class="select-sm" id="selLoupeBase">
+            <option value="before" data-i18n="loupeBaseBefore">底圖：左圖 (Before)</option>
+            <option value="after" data-i18n="loupeBaseAfter">底圖：右圖 (After)</option>
+            <option value="split" data-i18n="loupeBaseSplit">底圖：對半分割</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="subbar-right">
+        <button class="btn" id="btnHoldCompare" title="長按此鈕或空白鍵 (Space) 瞬間在全圖 Before / After 間切換">
+          👁 <span data-i18n="holdCompare">按住切換全圖 (Space)</span>
+        </button>
+
+        <span class="divider-v"></span>
+
+        <div class="ctrl-group">
+          <label for="selAlign" data-i18n="alignLabel">對齊</label>
+          <select class="select-sm" id="selAlign" title="當兩張圖解析度不同時的對齊方式">
+            <option value="stretch" data-i18n="alignStretch">同框貼齊 (縮圖比對)</option>
+            <option value="contain" data-i18n="alignContain">等比置中不變形</option>
+            <option value="actual" data-i18n="alignActual">原始像素 1:1</option>
+          </select>
+        </div>
+
+        <div class="ctrl-group">
+          <label for="selPasteTarget" data-i18n="pasteLabel">貼上目標</label>
+          <select class="select-sm" id="selPasteTarget" title="按 Ctrl+V / Cmd+V 貼上剪貼簿截圖時放入哪一邊">
+            <option value="auto" data-i18n="pasteAuto">自動輪替</option>
+            <option value="left" data-i18n="pasteLeft">左圖</option>
+            <option value="right" data-i18n="pasteRight">右圖</option>
+          </select>
+        </div>
+
+        <div class="bg-swatch-group" title="切換畫布背景色">
+          <button class="bg-swatch dark active" data-bg="dark" title="專業暗灰底"></button>
+          <button class="bg-swatch black" data-bg="black" title="純黑底"></button>
+          <button class="bg-swatch white" data-bg="white" title="明亮白底"></button>
+          <button class="bg-swatch checker" data-bg="checker" title="透明棋盤格"></button>
+        </div>
+
+        <button class="btn active" id="btnToggleHud" title="顯示/隱藏游標像素 RGB 檢色器 (快捷鍵 I)">RGB</button>
+        <button class="btn" id="btnToggleQueue" title="展開/收合多組圖片批次對比佇列 (快捷鍵 Q)">
+          <span data-i18n="queueBtn">多組佇列</span> <span class="val-pill" id="queueCountPill" style="min-width:22px;padding:0 5px;">1</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== Main Canvas Stage ==================== -->
+    <main class="stage bg-dark" id="stage">
+      <canvas id="mainCanvas"></canvas>
+
+      <!-- Editable Before / After Labels -->
+      <div class="corner-label left" id="cornerLeft" title="點擊文字可自訂左圖標籤（匯出 PNG 時會一併保留）">
+        <span>◀</span>
+        <input type="text" id="inputLabelLeft" value="Before (原圖)" aria-label="左圖標籤">
+      </div>
+      <div class="corner-label right" id="cornerRight" title="點擊文字可自訂右圖標籤（匯出 PNG 時會一併保留）">
+        <input type="text" id="inputLabelRight" value="After (對比)" aria-label="右圖標籤">
+        <span>▶</span>
+      </div>
+
+      <!-- Peek Indicator Banner -->
+      <div class="peek-banner" id="peekBanner">👁 全圖檢視中</div>
+
+      <!-- Pixel RGB & Delta Inspector HUD -->
+      <div class="inspector-hud" id="inspectorHud">
+        <span id="hudCoord">X: —, Y: —</span>
+        <span><span class="swatch-dot" id="hudSwatchL"></span>L: <span id="hudRgbL">—</span></span>
+        <span><span class="swatch-dot" id="hudSwatchR"></span>R: <span id="hudRgbR">—</span></span>
+        <span class="delta-chip" id="hudDelta">ΔRGB: —</span>
+      </div>
+
+      <!-- Interactive Zoom Minimap -->
+      <div class="minimap-wrap hidden" id="minimapWrap" title="點擊或拖曳小地圖可快速移動放大檢視區域">
+        <canvas id="minimapCanvas" width="160" height="110"></canvas>
+      </div>
+
+      <!-- Smart 3-Zone Drag & Drop Overlay -->
+      <div class="drop-overlay" id="dropOverlay">
+        <div class="drop-zone-card zone-left" data-drop="left">
+          <div class="drop-zone-icon">🟦</div>
+          <div class="drop-zone-title" data-i18n="dropLeftTitle">放開載入至「左圖 (Before)」</div>
+          <div class="drop-zone-desc" data-i18n="dropLeftDesc">分隔線左邊（往右拉時多露出的那張）</div>
+        </div>
+        <div class="drop-zone-card zone-both" data-drop="auto">
+          <div class="drop-zone-icon">⚡</div>
+          <div class="drop-zone-title" data-i18n="dropAutoTitle">一次拖入 2 張以上自動配對</div>
+          <div class="drop-zone-desc" data-i18n="dropAutoDesc">2 張直接設為左/右圖；4 張以上自動依檔名兩兩配對加入佇列</div>
+        </div>
+        <div class="drop-zone-card zone-right" data-drop="right">
+          <div class="drop-zone-icon">🟩</div>
+          <div class="drop-zone-title" data-i18n="dropRightTitle">放開載入至「右圖 (After)」</div>
+          <div class="drop-zone-desc" data-i18n="dropRightDesc">分隔線右邊（往左拉時多露出的那張）</div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== Multi-Pair Batch Queue Tray ==================== -->
+    <section class="queue-tray hidden" id="queueTray">
+      <button class="btn icon-only" id="btnPrevPair" title="上一組 ([)">◀</button>
+      <div class="queue-list" id="queueList"></div>
+      <button class="btn icon-only" id="btnNextPair" title="下一組 (])">▶</button>
+      <span class="divider-v"></span>
+      <button class="btn" id="btnAddEmptyPair" data-i18n="addPairBtn">＋ 新增空白組</button>
+      <button class="btn" id="btnBatchImport" data-i18n="batchImportBtn" title="一次選取多張照片，依檔名順序自動兩兩配對">📂 批次配對匯入</button>
+      <button class="btn" id="btnRemovePair" data-i18n="removePairBtn">🗑 移除此組</button>
+    </section>
+
+    <!-- ==================== Status Footer ==================== -->
+    <footer class="statusbar">
+      <div class="status-meta" id="metaLeft">
+        <span class="dot-left"></span>
+        <span id="metaLeftText">左圖：尚未載入</span>
+      </div>
+      <div class="status-hint" id="statusHint" data-i18n="statusHint">
+        拖曳分隔線左右比對 · 滾輪縮放細節 · 拖放檔案或 Ctrl+V 貼上圖片 · 按住空白鍵瞬間切換全圖
+      </div>
+      <div class="status-meta" id="metaRight" style="justify-content:flex-end;">
+        <span class="dot-right"></span>
+        <span id="metaRightText">右圖：尚未載入</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Help & Keyboard Shortcuts Modal -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 data-i18n="helpTitle">⌨️ 快捷鍵與細微差異檢查指南</h2>
+        <button class="btn icon-only" id="btnCloseHelp">✕</button>
+      </div>
+
+      <div class="shortcut-grid">
+        <div class="shortcut-row"><span>微調分隔線 1% / 10%</span><span><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd> / <kbd class="kbd">Shift</kbd>+方向鍵</span></div>
+        <div class="shortcut-row"><span>長按瞬間切換全圖 A / B</span><span><kbd class="kbd">Space 空白鍵</kbd></span></div>
+        <div class="shortcut-row"><span>切換 5 種檢視模式</span><span><kbd class="kbd">1</kbd> ~ <kbd class="kbd">5</kbd></span></div>
+        <div class="shortcut-row"><span>切換左右 / 上下分割方向</span><span><kbd class="kbd">X</kbd></span></div>
+        <div class="shortcut-row"><span>對調左右圖片 (Swap)</span><span><kbd class="kbd">S</kbd></span></div>
+        <div class="shortcut-row"><span>適應視窗大小 / 1:1 原始像素</span><span><kbd class="kbd">F</kbd> (或 <kbd class="kbd">0</kbd>) / <kbd class="kbd">Z</kbd></span></div>
+        <div class="shortcut-row"><span>像素網格模式（關平滑模糊）</span><span><kbd class="kbd">P</kbd></span></div>
+        <div class="shortcut-row"><span>貼上剪貼簿截圖</span><span><kbd class="kbd">Ctrl/Cmd</kbd> + <kbd class="kbd">V</kbd></span></div>
+        <div class="shortcut-row"><span>放大後平移畫面</span><span>拖曳圖片區 / 滑鼠中鍵或右鍵拖曳</span></div>
+        <div class="shortcut-row"><span>上 / 下一組對比佇列</span><span><kbd class="kbd">[</kbd> / <kbd class="kbd">]</kbd></span></div>
+      </div>
+
+      <div class="tips-box">
+        <p><strong>💡 針對不同差異的最佳檢查方式：</strong></p>
+        <p>1. <strong>隱藏浮水印 / AI 暗記 / 壓縮色塊</strong>：切換至 <strong>「2 差異高亮」</strong> 並將「差異放大倍率」拉到 <strong>10x～25x</strong>，連色階只差 1~2 的半透明浮水印都會立刻發光現形！</p>
+        <p>2. <strong>銳利度 / 去背邊緣 / 降噪塗抹感</strong>：滾輪放大至 <strong>400%~1600%</strong> 並開啟 <strong>「像素網格 (P)」</strong>，直接拉動分隔線掃過邊緣，或使用 <strong>「5 放大鏡」</strong> 巡檢。</p>
+        <p>3. <strong>微幅色調 / 色溫 / 對比變化</strong>：按住 <strong>空白鍵 (Space)</strong> 或使用 <strong>「3 閃爍切換」</strong>，人眼視覺暫留對同位置閃爍的色偏敏感度遠高於並排檢視。</p>
+        <p>4. <strong>跨平台離線保證</strong>：本檔案採用單一 HTML 零外部相依設計，在 Windows、macOS、Ubuntu、Debian 直接雙擊開啟即可離線運作，照片絕不離開本機記憶體。</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ==================== i18n Dictionary ====================
+    const I18N = {
+      zh: {
+        appTitle: '前後對比滑桿',
+        privacyBadge: '🔒 本機離線・絕不上傳',
+        loadLeft: '左圖 (Before)',
+        loadRight: '右圖 (After)',
+        demoBtn: '範例圖',
+        modeSlider: '分隔滑桿',
+        modeDiff: '差異高亮',
+        modeFlicker: '閃爍切換',
+        modeOnion: '疊圖透明',
+        modeLoupe: '放大鏡',
+        pixelGrid: '像素網格',
+        exportBtn: '匯出 PNG',
+        splitPosLabel: '分隔位置',
+        centerBtn: '置中',
+        diffGainLabel: '差異放大 (抓浮水印)',
+        diffHeatmap: '🔥 熱力圖 (藍→紅→黃)',
+        diffRgb: '🎨 RGB 原始色差',
+        diffInvert: '📄 白底黑點 (適合報告)',
+        autoFlicker: '自動閃爍',
+        onionLabel: '右圖不透明度',
+        loupeZoomLabel: '放大鏡倍率',
+        loupeSizeLabel: '鏡片大小',
+        loupeBaseBefore: '底圖：左圖 (Before)',
+        loupeBaseAfter: '底圖：右圖 (After)',
+        loupeBaseSplit: '底圖：對半分割',
+        holdCompare: '按住切換全圖 (Space)',
+        alignLabel: '對齊',
+        alignStretch: '同框貼齊 (縮圖比對)',
+        alignContain: '等比置中不變形',
+        alignActual: '原始像素 1:1',
+        pasteLabel: '貼上目標',
+        pasteAuto: '自動輪替',
+        pasteLeft: '左圖',
+        pasteRight: '右圖',
+        queueBtn: '多組佇列',
+        dropLeftTitle: '放開載入至「左圖 (Before)」',
+        dropLeftDesc: '分隔線左邊（往右拉時多露出的那張）',
+        dropAutoTitle: '一次拖入 2 張以上自動配對',
+        dropAutoDesc: '2 張直接設為左/右圖；多張自動依檔名兩兩配對加入佇列',
+        dropRightTitle: '放開載入至「右圖 (After)」',
+        dropRightDesc: '分隔線右邊（往左拉時多露出的那張）',
+        addPairBtn: '＋ 新增空白組',
+        batchImportBtn: '📂 批次配對匯入',
+        removePairBtn: '🗑 移除此組',
+        statusHint: '拖曳分隔線左右比對 · 滾輪縮放細節 · 拖放檔案或 Ctrl+V 貼上圖片 · 按住空白鍵瞬間切換全圖',
+        helpTitle: '⌨️ 快捷鍵與細微差異檢查指南',
+        axisVertical: '┃ 左右拉動',
+        axisHorizontal: '━ 上下拉動',
+        showingLeft: '◀ 顯示中：左圖 (Before)',
+        showingRight: '▶ 顯示中：右圖 (After)',
+        peekLeft: '👁 全圖檢視：左圖 (Before)',
+        peekRight: '👁 全圖檢視：右圖 (After)',
+        notLoadedLeft: '左圖：尚未載入',
+        notLoadedRight: '右圖：尚未載入'
+      },
+      en: {
+        appTitle: 'Before / After Slider',
+        privacyBadge: '🔒 100% Offline · Local Only',
+        loadLeft: 'Left (Before)',
+        loadRight: 'Right (After)',
+        demoBtn: 'Demo',
+        modeSlider: 'Slider',
+        modeDiff: 'Diff Highlight',
+        modeFlicker: 'Flicker',
+        modeOnion: 'Onion Skin',
+        modeLoupe: 'Loupe',
+        pixelGrid: 'Pixel Grid',
+        exportBtn: 'Export PNG',
+        splitPosLabel: 'Split Pos',
+        centerBtn: 'Center',
+        diffGainLabel: 'Diff Gain (Watermark)',
+        diffHeatmap: '🔥 Heatmap (Blue→Red→Yellow)',
+        diffRgb: '🎨 Raw RGB Diff',
+        diffInvert: '📄 White BG (Print)',
+        autoFlicker: 'Auto Blink',
+        onionLabel: 'Right Opacity',
+        loupeZoomLabel: 'Lens Zoom',
+        loupeSizeLabel: 'Lens Size',
+        loupeBaseBefore: 'Base: Left (Before)',
+        loupeBaseAfter: 'Base: Right (After)',
+        loupeBaseSplit: 'Base: 50/50 Split',
+        holdCompare: 'Hold Full Toggle (Space)',
+        alignLabel: 'Align',
+        alignStretch: 'Match Frame (Resize)',
+        alignContain: 'Aspect Fit Center',
+        alignActual: '1:1 Actual Pixels',
+        pasteLabel: 'Paste To',
+        pasteAuto: 'Auto Alternate',
+        pasteLeft: 'Left',
+        pasteRight: 'Right',
+        queueBtn: 'Batch Queue',
+        dropLeftTitle: 'Drop to Load "Left (Before)"',
+        dropLeftDesc: 'Shown on left side (drag slider right to reveal more)',
+        dropAutoTitle: 'Drop 2+ Images to Auto-Pair',
+        dropAutoDesc: '2 files fill Left/Right; 3+ files auto-pair into batch queue',
+        dropRightTitle: 'Drop to Load "Right (After)"',
+        dropRightDesc: 'Shown on right side (drag slider left to reveal more)',
+        addPairBtn: '+ Empty Pair',
+        batchImportBtn: '📂 Batch Pair Import',
+        removePairBtn: '🗑 Remove Pair',
+        statusHint: 'Drag divider to compare · Scroll to zoom · Drop files or Ctrl+V to paste · Hold Space to blink',
+        helpTitle: '⌨️ Shortcuts & Inspection Guide',
+        axisVertical: '┃ Left / Right',
+        axisHorizontal: '━ Top / Bottom',
+        showingLeft: '◀ Showing: Left (Before)',
+        showingRight: '▶ Showing: Right (After)',
+        peekLeft: '👁 Full View: Left (Before)',
+        peekRight: '👁 Full View: Right (After)',
+        notLoadedLeft: 'Left: Empty',
+        notLoadedRight: 'Right: Empty'
+      }
+    };
+
+    // ==================== Application State ====================
+    const state = {
+      lang: 'zh',
+      mode: 'slider',          // 'slider' | 'diff' | 'flicker' | 'onion' | 'loupe'
+      splitAxis: 'vertical',   // 'vertical' (left/right drag) | 'horizontal' (top/bottom drag)
+      splitRatio: 0.5,         // 0.0 .. 1.0 in viewport space
+      handleRatioCross: 0.5,   // handle position along the divider (0.15 .. 0.85)
+
+      zoom: 1,
+      fitZoom: 1,
+      panX: 0,
+      panY: 0,
+      pixelated: false,
+      alignMode: 'stretch',    // 'stretch' | 'contain' | 'actual'
+      bgStyle: 'dark',         // 'dark' | 'black' | 'white' | 'checker'
+
+      // Diff settings
+      diffGain: 8,
+      diffStyle: 'heatmap',    // 'heatmap' | 'rgb' | 'invert'
+      diffDirty: true,
+      diffStats: { maxDelta: 0, diffPercent: '0.00' },
+
+      // Flicker & Peek settings
+      flickerSide: 'left',     // 'left' | 'right'
+      autoFlicker: false,
+      flickerSpeed: 700,
+      flickerTimer: null,
+      isPeeking: false,
+      peekSide: 'left',        // alternates or shows opposite when holding Space
+
+      // Onion settings
+      onionOpacity: 0.5,
+
+      // Loupe settings
+      loupeZoom: 4,
+      loupeSize: 250,
+      loupeBase: 'before',     // 'before' | 'after' | 'split'
+
+      // Cursor & Interaction
+      cursorX: -1,
+      cursorY: -1,
+      cursorInStage: false,
+      hoverDivider: false,
+      dragMode: null,          // null | 'divider' | 'pan' | 'minimap'
+      dragStartX: 0,
+      dragStartY: 0,
+      dragStartPanX: 0,
+      dragStartPanY: 0,
+
+      // UI Toggles & Paste
+      showHud: true,
+      showQueue: false,
+      pasteTarget: 'auto',
+      nextAutoPaste: 'left',
+
+      // Pairs Queue: [{ id, title, left: imgEntry|null, right: imgEntry|null, labelLeft, labelRight }]
+      pairs: [],
+      activePairIndex: 0
+    };
+
+    // ==================== DOM Elements ====================
+    const el = {
+      stage: document.getElementById('stage'),
+      canvas: document.getElementById('mainCanvas'),
+      minimapWrap: document.getElementById('minimapWrap'),
+      minimapCanvas: document.getElementById('minimapCanvas'),
+      cornerLeft: document.getElementById('cornerLeft'),
+      cornerRight: document.getElementById('cornerRight'),
+      inputLabelLeft: document.getElementById('inputLabelLeft'),
+      inputLabelRight: document.getElementById('inputLabelRight'),
+      peekBanner: document.getElementById('peekBanner'),
+      inspectorHud: document.getElementById('inspectorHud'),
+      hudCoord: document.getElementById('hudCoord'),
+      hudSwatchL: document.getElementById('hudSwatchL'),
+      hudRgbL: document.getElementById('hudRgbL'),
+      hudSwatchR: document.getElementById('hudSwatchR'),
+      hudRgbR: document.getElementById('hudRgbR'),
+      hudDelta: document.getElementById('hudDelta'),
+      dropOverlay: document.getElementById('dropOverlay'),
+      queueTray: document.getElementById('queueTray'),
+      queueList: document.getElementById('queueList'),
+      queueCountPill: document.getElementById('queueCountPill'),
+      metaLeftText: document.getElementById('metaLeftText'),
+      metaRightText: document.getElementById('metaRightText'),
+      toast: document.getElementById('toast'),
+      helpModal: document.getElementById('helpModal'),
+
+      fileInputLeft: document.getElementById('fileInputLeft'),
+      fileInputRight: document.getElementById('fileInputRight'),
+      fileInputBatch: document.getElementById('fileInputBatch'),
+
+      btnLoadLeft: document.getElementById('btnLoadLeft'),
+      btnLoadRight: document.getElementById('btnLoadRight'),
+      btnSwap: document.getElementById('btnSwap'),
+      btnDemo: document.getElementById('btnDemo'),
+      modeSegmented: document.getElementById('modeSegmented'),
+      btnZoomOut: document.getElementById('btnZoomOut'),
+      btnZoomReset: document.getElementById('btnZoomReset'),
+      btnZoomIn: document.getElementById('btnZoomIn'),
+      btnZoom1to1: document.getElementById('btnZoom1to1'),
+      btnPixelated: document.getElementById('btnPixelated'),
+      btnExport: document.getElementById('btnExport'),
+      btnLang: document.getElementById('btnLang'),
+      btnHelp: document.getElementById('btnHelp'),
+      btnCloseHelp: document.getElementById('btnCloseHelp'),
+
+      panelSlider: document.getElementById('panelSlider'),
+      panelDiff: document.getElementById('panelDiff'),
+      panelFlicker: document.getElementById('panelFlicker'),
+      panelOnion: document.getElementById('panelOnion'),
+      panelLoupe: document.getElementById('panelLoupe'),
+
+      btnSplitAxis: document.getElementById('btnSplitAxis'),
+      splitAxisText: document.getElementById('splitAxisText'),
+      rangeSplit: document.getElementById('rangeSplit'),
+      valSplit: document.getElementById('valSplit'),
+      btnCenterSplit: document.getElementById('btnCenterSplit'),
+
+      rangeDiffGain: document.getElementById('rangeDiffGain'),
+      valDiffGain: document.getElementById('valDiffGain'),
+      selDiffStyle: document.getElementById('selDiffStyle'),
+      diffStatsBadge: document.getElementById('diffStatsBadge'),
+
+      btnFlickerToggle: document.getElementById('btnFlickerToggle'),
+      chkAutoFlicker: document.getElementById('chkAutoFlicker'),
+      selFlickerSpeed: document.getElementById('selFlickerSpeed'),
+
+      rangeOnion: document.getElementById('rangeOnion'),
+      valOnion: document.getElementById('valOnion'),
+
+      selLoupeZoom: document.getElementById('selLoupeZoom'),
+      rangeLoupeSize: document.getElementById('rangeLoupeSize'),
+      valLoupeSize: document.getElementById('valLoupeSize'),
+      selLoupeBase: document.getElementById('selLoupeBase'),
+
+      btnHoldCompare: document.getElementById('btnHoldCompare'),
+      selAlign: document.getElementById('selAlign'),
+      selPasteTarget: document.getElementById('selPasteTarget'),
+      btnToggleHud: document.getElementById('btnToggleHud'),
+      btnToggleQueue: document.getElementById('btnToggleQueue'),
+
+      btnPrevPair: document.getElementById('btnPrevPair'),
+      btnNextPair: document.getElementById('btnNextPair'),
+      btnAddEmptyPair: document.getElementById('btnAddEmptyPair'),
+      btnBatchImport: document.getElementById('btnBatchImport'),
+      btnRemovePair: document.getElementById('btnRemovePair')
+    };
+
+    const ctx = el.canvas.getContext('2d', { alpha: true });
+    const minimapCtx = el.minimapCanvas.getContext('2d');
+
+    // Offscreen caches
+    const diffCanvas = document.createElement('canvas');
+    const diffCtx = diffCanvas.getContext('2d', { willReadFrequently: true });
+    const diffWorkA = document.createElement('canvas');
+    const diffWorkCtxA = diffWorkA.getContext('2d', { willReadFrequently: true });
+    const diffWorkB = document.createElement('canvas');
+    const diffWorkCtxB = diffWorkB.getContext('2d', { willReadFrequently: true });
+
+    // 1x1 pixel probe canvas (zero memory overhead for exact pixel RGB inspection)
+    const probeCanvas = document.createElement('canvas');
+    probeCanvas.width = 1;
+    probeCanvas.height = 1;
+    const probeCtx = probeCanvas.getContext('2d', { willReadFrequently: true });
+
+    let rafPending = false;
+    let toastTimer = null;
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.zh[key] || key;
+    }
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function getActivePair() {
+      return state.pairs[state.activePairIndex] || null;
+    }
+
+    function getImages() {
+      const pair = getActivePair();
+      return {
+        left: pair ? pair.left : null,
+        right: pair ? pair.right : null
+      };
+    }
+
+    // ==================== World Geometry & Alignment ====================
+    function getDrawRects() {
+      const { left, right } = getImages();
+      if (!left && !right) {
+        return { worldW: 1200, worldH: 750, rectL: null, rectR: null };
+      }
+      if (left && !right) {
+        return {
+          worldW: left.width,
+          worldH: left.height,
+          rectL: { x: 0, y: 0, w: left.width, h: left.height },
+          rectR: null
+        };
+      }
+      if (!left && right) {
+        return {
+          worldW: right.width,
+          worldH: right.height,
+          rectL: null,
+          rectR: { x: 0, y: 0, w: right.width, h: right.height }
+        };
+      }
+
+      // Both images loaded
+      if (state.alignMode === 'actual') {
+        const worldW = Math.max(left.width, right.width);
+        const worldH = Math.max(left.height, right.height);
+        return {
+          worldW,
+          worldH,
+          rectL: {
+            x: Math.round((worldW - left.width) / 2),
+            y: Math.round((worldH - left.height) / 2),
+            w: left.width,
+            h: left.height
+          },
+          rectR: {
+            x: Math.round((worldW - right.width) / 2),
+            y: Math.round((worldH - right.height) / 2),
+            w: right.width,
+            h: right.height
+          }
+        };
+      }
+
+      if (state.alignMode === 'contain') {
+        const worldW = left.width;
+        const worldH = left.height;
+        const scale = Math.min(worldW / right.width, worldH / right.height);
+        const rw = right.width * scale;
+        const rh = right.height * scale;
+        return {
+          worldW,
+          worldH,
+          rectL: { x: 0, y: 0, w: worldW, h: worldH },
+          rectR: { x: (worldW - rw) / 2, y: (worldH - rh) / 2, w: rw, h: rh }
+        };
+      }
+
+      // Default: 'stretch' (matches right image into left image's exact coordinate frame)
+      return {
+        worldW: left.width,
+        worldH: left.height,
+        rectL: { x: 0, y: 0, w: left.width, h: left.height },
+        rectR: { x: 0, y: 0, w: left.width, h: left.height }
+      };
+    }
+
+    // ==================== Zoom & Pan Engine ====================
+    function getStageSize() {
+      const rect = el.stage.getBoundingClientRect();
+      return {
+        viewW: Math.max(1, rect.width),
+        viewH: Math.max(1, rect.height)
+      };
+    }
+
+    function fitToView() {
+      const { viewW, viewH } = getStageSize();
+      const { worldW, worldH } = getDrawRects();
+      const pad = 32;
+      const availW = Math.max(40, viewW - pad * 2);
+      const availH = Math.max(40, viewH - pad * 2);
+      const fit = Math.min(availW / worldW, availH / worldH);
+      state.fitZoom = fit;
+      state.zoom = fit;
+      state.panX = (viewW - worldW * fit) / 2;
+      state.panY = (viewH - worldH * fit) / 2;
+      updateZoomUI();
+      requestRender();
+    }
+
+    function zoomAt(anchorX, anchorY, newZoom) {
+      const clamped = Math.min(32, Math.max(state.fitZoom * 0.25, newZoom));
+      const worldX = (anchorX - state.panX) / state.zoom;
+      const worldY = (anchorY - state.panY) / state.zoom;
+      state.zoom = clamped;
+      state.panX = anchorX - worldX * clamped;
+      state.panY = anchorY - worldY * clamped;
+      updateZoomUI();
+      requestRender();
+    }
+
+    function setZoom1to1() {
+      const { viewW, viewH } = getStageSize();
+      zoomAt(viewW / 2, viewH / 2, 1.0);
+    }
+
+    function updateZoomUI() {
+      el.btnZoomReset.textContent = Math.round(state.zoom * 100) + '%';
+      el.btnPixelated.classList.toggle('active', state.pixelated);
+    }
+
+    // ==================== Difference Heatmap Engine ====================
+    function ensureDiffCanvas() {
+      if (!state.diffDirty) return;
+      const { left, right } = getImages();
+      const { worldW, worldH, rectL, rectR } = getDrawRects();
+
+      if (!left || !right || !rectL || !rectR) {
+        diffCanvas.width = 1;
+        diffCanvas.height = 1;
+        state.diffStats = { maxDelta: 0, diffPercent: '0.00' };
+        el.diffStatsBadge.textContent = 'ΔMax: 0 · 差異像素: 0%';
+        state.diffDirty = false;
+        return;
+      }
+
+      // Cap computation buffer at ~12MP for instant responsiveness on huge RAW photos
+      const maxPixels = 4000 * 3000;
+      const scale = (worldW * worldH > maxPixels)
+        ? Math.sqrt(maxPixels / (worldW * worldH))
+        : 1;
+
+      const bw = Math.max(1, Math.round(worldW * scale));
+      const bh = Math.max(1, Math.round(worldH * scale));
+
+      diffCanvas.width = bw;
+      diffCanvas.height = bh;
+      diffWorkA.width = bw;
+      diffWorkA.height = bh;
+      diffWorkB.width = bw;
+      diffWorkB.height = bh;
+
+      diffWorkCtxA.clearRect(0, 0, bw, bh);
+      diffWorkCtxB.clearRect(0, 0, bw, bh);
+      diffWorkCtxA.imageSmoothingEnabled = true;
+      diffWorkCtxB.imageSmoothingEnabled = true;
+
+      diffWorkCtxA.drawImage(left.img, rectL.x * scale, rectL.y * scale, rectL.w * scale, rectL.h * scale);
+      diffWorkCtxB.drawImage(right.img, rectR.x * scale, rectR.y * scale, rectR.w * scale, rectR.h * scale);
+
+      const dataA = diffWorkCtxA.getImageData(0, 0, bw, bh).data;
+      const dataB = diffWorkCtxB.getImageData(0, 0, bw, bh).data;
+      const outImg = diffCtx.createImageData(bw, bh);
+      const out = outImg.data;
+
+      const gain = state.diffGain;
+      const style = state.diffStyle;
+      let maxDelta = 0;
+      let changedCount = 0;
+      const totalPixels = bw * bh;
+
+      for (let i = 0; i < dataA.length; i += 4) {
+        const dr = Math.abs(dataA[i] - dataB[i]);
+        const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
+        const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
+        const da = Math.abs(dataA[i + 3] - dataB[i + 3]);
+
+        const dMax = Math.max(dr, dg, db, da);
+        if (dMax > maxDelta) maxDelta = dMax;
+        if (dMax > 0) changedCount++;
+
+        if (style === 'rgb') {
+          out[i] = Math.min(255, dr * gain);
+          out[i + 1] = Math.min(255, dg * gain);
+          out[i + 2] = Math.min(255, db * gain);
+          out[i + 3] = 255;
+        } else if (style === 'invert') {
+          const v = Math.min(255, Math.round(((dr + dg + db) / 3) * gain));
+          out[i] = 255 - v;
+          out[i + 1] = 255 - v;
+          out[i + 2] = 255 - v;
+          out[i + 3] = 255;
+        } else {
+          // Heatmap: dim original luminance when identical, blue -> cyan -> red -> yellow when different
+          const mag = Math.min(255, Math.round(((dr + dg + db + da) / 3) * gain));
+          if (mag === 0) {
+            const lum = Math.round((dataA[i] * 0.299 + dataA[i + 1] * 0.587 + dataA[i + 2] * 0.114) * 0.16);
+            out[i] = lum;
+            out[i + 1] = lum;
+            out[i + 2] = lum + 6;
+            out[i + 3] = 255;
+          } else if (mag < 85) {
+            const k = mag / 85;
+            out[i] = 0;
+            out[i + 1] = Math.round(180 * k);
+            out[i + 2] = Math.round(120 + 135 * k);
+            out[i + 3] = 255;
+          } else if (mag < 170) {
+            const k = (mag - 85) / 85;
+            out[i] = Math.round(255 * k);
+            out[i + 1] = Math.round(180 * (1 - k * 0.6));
+            out[i + 2] = Math.round(255 * (1 - k));
+            out[i + 3] = 255;
+          } else {
+            const k = (mag - 170) / 85;
+            out[i] = 255;
+            out[i + 1] = Math.round(72 + 183 * k);
+            out[i + 2] = Math.round(120 * k);
+            out[i + 3] = 255;
+          }
+        }
+      }
+
+      diffCtx.putImageData(outImg, 0, 0);
+      const pct = ((changedCount / totalPixels) * 100).toFixed(2);
+      state.diffStats = { maxDelta, diffPercent: pct };
+      el.diffStatsBadge.textContent = state.lang === 'zh'
+        ? `ΔMax: ${maxDelta} · 差異像素: ${pct}%`
+        : `ΔMax: ${maxDelta} · Changed: ${pct}%`;
+      state.diffDirty = false;
+    }
+
+    // ==================== Main Canvas Rendering Engine ====================
+    function requestRender() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        renderMainCanvas();
+      });
+    }
+
+    function drawSingleWorldImage(targetCtx, imgEntry, rect, viewTransform) {
+      if (!imgEntry || !rect) return;
+      const sx = rect.x * viewTransform.zoom + viewTransform.panX;
+      const sy = rect.y * viewTransform.zoom + viewTransform.panY;
+      const sw = rect.w * viewTransform.zoom;
+      const sh = rect.h * viewTransform.zoom;
+      targetCtx.imageSmoothingEnabled = !state.pixelated;
+      if (!state.pixelated) targetCtx.imageSmoothingQuality = 'high';
+      targetCtx.drawImage(imgEntry.img, sx, sy, sw, sh);
+    }
+
+    function drawPixelGridOverlay(targetCtx, worldW, worldH, viewW, viewH, dpr) {
+      if (!state.pixelated || state.zoom < 8) return;
+      const startWX = Math.max(0, Math.floor((0 - state.panX) / state.zoom));
+      const endWX = Math.min(worldW, Math.ceil((viewW - state.panX) / state.zoom));
+      const startWY = Math.max(0, Math.floor((0 - state.panY) / state.zoom));
+      const endWY = Math.min(worldH, Math.ceil((viewH - state.panY) / state.zoom));
+
+      targetCtx.save();
+      targetCtx.strokeStyle = state.zoom >= 16 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.1)';
+      targetCtx.lineWidth = 1 / dpr;
+      targetCtx.beginPath();
+      for (let x = startWX; x <= endWX; x++) {
+        const sx = x * state.zoom + state.panX;
+        targetCtx.moveTo(sx, Math.max(0, startWY * state.zoom + state.panY));
+        targetCtx.lineTo(sx, Math.min(viewH, endWY * state.zoom + state.panY));
+      }
+      for (let y = startWY; y <= endWY; y++) {
+        const sy = y * state.zoom + state.panY;
+        targetCtx.moveTo(Math.max(0, startWX * state.zoom + state.panX), sy);
+        targetCtx.lineTo(Math.min(viewW, endWX * state.zoom + state.panX), sy);
+      }
+      targetCtx.stroke();
+      targetCtx.restore();
+    }
+
+    function drawSliderHandle(targetCtx, viewW, viewH) {
+      const isVert = state.splitAxis === 'vertical';
+      const activeOrHover = state.dragMode === 'divider' || state.hoverDivider;
+      const accentColor = activeOrHover ? '#60a5fa' : '#ffffff';
+
+      targetCtx.save();
+      if (isVert) {
+        const splitX = Math.round(state.splitRatio * viewW);
+        const handleY = Math.min(viewH - 36, Math.max(36, state.handleRatioCross * viewH));
+
+        // Shadowed vertical line
+        targetCtx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        targetCtx.shadowBlur = 6;
+        targetCtx.strokeStyle = accentColor;
+        targetCtx.lineWidth = activeOrHover ? 2.5 : 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(splitX, 0);
+        targetCtx.lineTo(splitX, viewH);
+        targetCtx.stroke();
+
+        // Circular grip handle
+        targetCtx.beginPath();
+        targetCtx.arc(splitX, handleY, activeOrHover ? 22 : 20, 0, Math.PI * 2);
+        targetCtx.fillStyle = activeOrHover ? '#2563eb' : 'rgba(20, 24, 32, 0.88)';
+        targetCtx.fill();
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.stroke();
+
+        // Left & Right chevrons inside grip
+        targetCtx.shadowBlur = 0;
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 2;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.beginPath();
+        // Left arrow
+        targetCtx.moveTo(splitX - 4, handleY - 5);
+        targetCtx.lineTo(splitX - 9, handleY);
+        targetCtx.lineTo(splitX - 4, handleY + 5);
+        // Right arrow
+        targetCtx.moveTo(splitX + 4, handleY - 5);
+        targetCtx.lineTo(splitX + 9, handleY);
+        targetCtx.lineTo(splitX + 4, handleY + 5);
+        targetCtx.stroke();
+      } else {
+        const splitY = Math.round(state.splitRatio * viewH);
+        const handleX = Math.min(viewW - 36, Math.max(36, state.handleRatioCross * viewW));
+
+        targetCtx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+        targetCtx.shadowBlur = 6;
+        targetCtx.strokeStyle = accentColor;
+        targetCtx.lineWidth = activeOrHover ? 2.5 : 2;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, splitY);
+        targetCtx.lineTo(viewW, splitY);
+        targetCtx.stroke();
+
+        targetCtx.beginPath();
+        targetCtx.arc(handleX, splitY, activeOrHover ? 22 : 20, 0, Math.PI * 2);
+        targetCtx.fillStyle = activeOrHover ? '#2563eb' : 'rgba(20, 24, 32, 0.88)';
+        targetCtx.fill();
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.stroke();
+
+        targetCtx.shadowBlur = 0;
+        targetCtx.strokeStyle = '#ffffff';
+        targetCtx.lineWidth = 2;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.beginPath();
+        // Up arrow
+        targetCtx.moveTo(handleX - 5, splitY - 4);
+        targetCtx.lineTo(handleX, splitY - 9);
+        targetCtx.lineTo(handleX + 5, splitY - 4);
+        // Down arrow
+        targetCtx.moveTo(handleX - 5, splitY + 4);
+        targetCtx.lineTo(handleX, splitY + 9);
+        targetCtx.lineTo(handleX + 5, splitY + 4);
+        targetCtx.stroke();
+      }
+      targetCtx.restore();
+    }
+
+    function drawDualLoupe(targetCtx, left, right, rectL, rectR, viewW, viewH) {
+      const cx = state.cursorInStage ? state.cursorX : viewW / 2;
+      const cy = state.cursorInStage ? state.cursorY : viewH / 2;
+      const radius = state.loupeSize / 2;
+      const mag = state.loupeZoom * state.zoom;
+
+      // World coord under cursor
+      const wx = (cx - state.panX) / state.zoom;
+      const wy = (cy - state.panY) / state.zoom;
+      const loupeTransform = {
+        zoom: mag,
+        panX: cx - wx * mag,
+        panY: cy - wy * mag
+      };
+
+      // Left half of circular lens = Left Image (Before)
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, radius, Math.PI * 0.5, Math.PI * 1.5);
+      targetCtx.closePath();
+      targetCtx.clip();
+      targetCtx.fillStyle = '#121417';
+      targetCtx.fillRect(cx - radius, cy - radius, radius, radius * 2);
+      drawSingleWorldImage(targetCtx, left, rectL, loupeTransform);
+      targetCtx.restore();
+
+      // Right half of circular lens = Right Image (After)
+      targetCtx.save();
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, radius, -Math.PI * 0.5, Math.PI * 0.5);
+      targetCtx.closePath();
+      targetCtx.clip();
+      targetCtx.fillStyle = '#121417';
+      targetCtx.fillRect(cx, cy - radius, radius, radius * 2);
+      drawSingleWorldImage(targetCtx, right, rectR, loupeTransform);
+      targetCtx.restore();
+
+      // Lens border, center split line & target crosshair
+      targetCtx.save();
+      targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+      targetCtx.shadowBlur = 14;
+      targetCtx.strokeStyle = '#ffffff';
+      targetCtx.lineWidth = 2.5;
+      targetCtx.beginPath();
+      targetCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+      targetCtx.stroke();
+
+      targetCtx.shadowBlur = 0;
+      targetCtx.lineWidth = 1.5;
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx, cy - radius);
+      targetCtx.lineTo(cx, cy + radius);
+      targetCtx.stroke();
+
+      // Horizontal tick at exact target pixel
+      targetCtx.strokeStyle = 'rgba(59, 130, 246, 0.9)';
+      targetCtx.beginPath();
+      targetCtx.moveTo(cx - 12, cy);
+      targetCtx.lineTo(cx + 12, cy);
+      targetCtx.stroke();
+
+      // Mini L / R badges inside top of lens
+      targetCtx.font = 'bold 11px system-ui, sans-serif';
+      targetCtx.fillStyle = 'rgba(15, 18, 24, 0.78)';
+      targetCtx.fillRect(cx - 38, cy - radius + 12, 30, 18);
+      targetCtx.fillRect(cx + 8, cy - radius + 12, 30, 18);
+      targetCtx.fillStyle = '#93c5fd';
+      targetCtx.textAlign = 'center';
+      targetCtx.fillText('L', cx - 23, cy - radius + 25);
+      targetCtx.fillStyle = '#6ee7b7';
+      targetCtx.fillText('R', cx + 23, cy - radius + 25);
+      targetCtx.restore();
+    }
+
+    function renderMainCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const { viewW, viewH } = getStageSize();
+      const targetW = Math.round(viewW * dpr);
+      const targetH = Math.round(viewH * dpr);
+
+      if (el.canvas.width !== targetW || el.canvas.height !== targetH) {
+        el.canvas.width = targetW;
+        el.canvas.height = targetH;
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      const { left, right } = getImages();
+      const { worldW, worldH, rectL, rectR } = getDrawRects();
+      const viewTransform = { zoom: state.zoom, panX: state.panX, panY: state.panY };
+
+      // Subtle frame outline around world image bounds
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(
+        state.panX - 0.5,
+        state.panY - 0.5,
+        worldW * state.zoom + 1,
+        worldH * state.zoom + 1
+      );
+      ctx.restore();
+
+      // Hold-to-Compare (Spacebar) overrides temporarily to full A or B
+      if (state.isPeeking) {
+        if (state.peekSide === 'left') {
+          drawSingleWorldImage(ctx, left, rectL, viewTransform);
+        } else {
+          drawSingleWorldImage(ctx, right, rectR, viewTransform);
+        }
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+        renderMinimap(viewW, viewH, worldW, worldH, left, right, rectL, rectR);
+        updateCornerLabelsVisibility();
+        return;
+      }
+
+      // Render active comparison mode
+      if (state.mode === 'slider') {
+        if (state.splitAxis === 'vertical') {
+          const splitX = Math.round(state.splitRatio * viewW);
+
+          // Left of divider -> Left image (Before)
+          if (splitX > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, splitX, viewH);
+            ctx.clip();
+            drawSingleWorldImage(ctx, left, rectL, viewTransform);
+            ctx.restore();
+          }
+
+          // Right of divider -> Right image (After)
+          if (splitX < viewW) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(splitX, 0, viewW - splitX, viewH);
+            ctx.clip();
+            drawSingleWorldImage(ctx, right, rectR, viewTransform);
+            ctx.restore();
+          }
+        } else {
+          const splitY = Math.round(state.splitRatio * viewH);
+
+          // Above divider -> Left/Top image (Before)
+          if (splitY > 0) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, viewW, splitY);
+            ctx.clip();
+            drawSingleWorldImage(ctx, left, rectL, viewTransform);
+            ctx.restore();
+          }
+
+          // Below divider -> Right/Bottom image (After)
+          if (splitY < viewH) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, splitY, viewW, viewH - splitY);
+            ctx.clip();
+            drawSingleWorldImage(ctx, right, rectR, viewTransform);
+            ctx.restore();
+          }
+        }
+
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+        drawSliderHandle(ctx, viewW, viewH);
+      } else if (state.mode === 'diff') {
+        ensureDiffCanvas();
+        if (diffCanvas.width > 1) {
+          ctx.save();
+          ctx.imageSmoothingEnabled = !state.pixelated;
+          ctx.drawImage(
+            diffCanvas,
+            state.panX,
+            state.panY,
+            worldW * state.zoom,
+            worldH * state.zoom
+          );
+          ctx.restore();
+        }
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+      } else if (state.mode === 'flicker') {
+        if (state.flickerSide === 'left') {
+          drawSingleWorldImage(ctx, left, rectL, viewTransform);
+        } else {
+          drawSingleWorldImage(ctx, right, rectR, viewTransform);
+        }
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+      } else if (state.mode === 'onion') {
+        drawSingleWorldImage(ctx, left, rectL, viewTransform);
+        ctx.save();
+        ctx.globalAlpha = state.onionOpacity;
+        drawSingleWorldImage(ctx, right, rectR, viewTransform);
+        ctx.restore();
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+      } else if (state.mode === 'loupe') {
+        if (state.loupeBase === 'before') {
+          drawSingleWorldImage(ctx, left, rectL, viewTransform);
+        } else if (state.loupeBase === 'after') {
+          drawSingleWorldImage(ctx, right, rectR, viewTransform);
+        } else {
+          const halfX = Math.round(viewW * 0.5);
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, 0, halfX, viewH);
+          ctx.clip();
+          drawSingleWorldImage(ctx, left, rectL, viewTransform);
+          ctx.restore();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(halfX, 0, viewW - halfX, viewH);
+          ctx.clip();
+          drawSingleWorldImage(ctx, right, rectR, viewTransform);
+          ctx.restore();
+        }
+        drawDualLoupe(ctx, left, right, rectL, rectR, viewW, viewH);
+      }
+
+      renderMinimap(viewW, viewH, worldW, worldH, left, right, rectL, rectR);
+      updateCornerLabelsVisibility();
+    }
+
+    function updateCornerLabelsVisibility() {
+      if (state.isPeeking) {
+        el.cornerLeft.style.opacity = state.peekSide === 'left' ? '1' : '0.25';
+        el.cornerRight.style.opacity = state.peekSide === 'right' ? '1' : '0.25';
+        return;
+      }
+      if (state.mode === 'diff') {
+        el.cornerLeft.style.opacity = '0.35';
+        el.cornerRight.style.opacity = '0.35';
+      } else if (state.mode === 'flicker') {
+        el.cornerLeft.style.opacity = state.flickerSide === 'left' ? '1' : '0.25';
+        el.cornerRight.style.opacity = state.flickerSide === 'right' ? '1' : '0.25';
+      } else {
+        el.cornerLeft.style.opacity = state.splitRatio <= 0.03 && state.mode === 'slider' ? '0.25' : '1';
+        el.cornerRight.style.opacity = state.splitRatio >= 0.97 && state.mode === 'slider' ? '0.25' : '1';
+      }
+    }
+
+    // ==================== Interactive Minimap ====================
+    function renderMinimap(viewW, viewH, worldW, worldH, left, right, rectL, rectR) {
+      const isZoomedIn = state.zoom > state.fitZoom * 1.12;
+      el.minimapWrap.classList.toggle('hidden', !isZoomedIn || (!left && !right));
+      if (!isZoomedIn || (!left && !right)) return;
+
+      const maxMW = 164;
+      const maxMH = 114;
+      const mScale = Math.min(maxMW / worldW, maxMH / worldH);
+      const mw = Math.max(40, Math.round(worldW * mScale));
+      const mh = Math.max(30, Math.round(worldH * mScale));
+
+      if (el.minimapCanvas.width !== mw || el.minimapCanvas.height !== mh) {
+        el.minimapCanvas.width = mw;
+        el.minimapCanvas.height = mh;
+      }
+
+      minimapCtx.clearRect(0, 0, mw, mh);
+      minimapCtx.fillStyle = '#0f1218';
+      minimapCtx.fillRect(0, 0, mw, mh);
+
+      const refEntry = right || left;
+      const refRect = right ? rectR : rectL;
+      if (refEntry && refRect) {
+        minimapCtx.drawImage(
+          refEntry.img,
+          refRect.x * mScale,
+          refRect.y * mScale,
+          refRect.w * mScale,
+          refRect.h * mScale
+        );
+      }
+
+      // Viewport rectangle in minimap space
+      const vx = (-state.panX / state.zoom) * mScale;
+      const vy = (-state.panY / state.zoom) * mScale;
+      const vw = (viewW / state.zoom) * mScale;
+      const vh = (viewH / state.zoom) * mScale;
+
+      minimapCtx.strokeStyle = '#3b82f6';
+      minimapCtx.lineWidth = 2;
+      minimapCtx.strokeRect(vx, vy, vw, vh);
+      minimapCtx.fillStyle = 'rgba(59, 130, 246, 0.18)';
+      minimapCtx.fillRect(vx, vy, vw, vh);
+    }
+
+    function jumpFromMinimap(clientX, clientY) {
+      const rect = el.minimapCanvas.getBoundingClientRect();
+      const { viewW, viewH } = getStageSize();
+      const { worldW, worldH } = getDrawRects();
+      const rx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const ry = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      const targetWX = rx * worldW;
+      const targetWY = ry * worldH;
+      state.panX = viewW / 2 - targetWX * state.zoom;
+      state.panY = viewH / 2 - targetWY * state.zoom;
+      requestRender();
+    }
+
+    // ==================== Pointer, Touch & Wheel Gestures ====================
+    function isNearDivider(sx, sy) {
+      if (state.mode !== 'slider') return false;
+      const { viewW, viewH } = getStageSize();
+      if (state.splitAxis === 'vertical') {
+        const splitX = state.splitRatio * viewW;
+        const handleY = Math.min(viewH - 36, Math.max(36, state.handleRatioCross * viewH));
+        const distLine = Math.abs(sx - splitX);
+        const distHandle = Math.hypot(sx - splitX, sy - handleY);
+        return distLine <= 16 || distHandle <= 26;
+      } else {
+        const splitY = state.splitRatio * viewH;
+        const handleX = Math.min(viewW - 36, Math.max(36, state.handleRatioCross * viewW));
+        const distLine = Math.abs(sy - splitY);
+        const distHandle = Math.hypot(sx - handleX, sy - splitY);
+        return distLine <= 16 || distHandle <= 26;
+      }
+    }
+
+    function setSplitFromPointer(sx, sy) {
+      const { viewW, viewH } = getStageSize();
+      if (state.splitAxis === 'vertical') {
+        state.splitRatio = Math.max(0, Math.min(1, sx / viewW));
+        state.handleRatioCross = Math.max(0.08, Math.min(0.92, sy / viewH));
+      } else {
+        state.splitRatio = Math.max(0, Math.min(1, sy / viewH));
+        state.handleRatioCross = Math.max(0.08, Math.min(0.92, sx / viewW));
+      }
+      syncSplitSliderUI();
+      requestRender();
+    }
+
+    function syncSplitSliderUI() {
+      const pct = Math.round(state.splitRatio * 100);
+      el.rangeSplit.value = Math.round(state.splitRatio * 1000);
+      el.valSplit.textContent = pct + '%';
+    }
+
+    function updateStageCursor() {
+      if (state.dragMode === 'pan') {
+        el.canvas.style.cursor = 'grabbing';
+      } else if (state.mode === 'loupe') {
+        el.canvas.style.cursor = 'none';
+      } else if (state.dragMode === 'divider' || state.hoverDivider) {
+        el.canvas.style.cursor = state.splitAxis === 'vertical' ? 'ew-resize' : 'ns-resize';
+      } else if (state.zoom > state.fitZoom * 1.05) {
+        el.canvas.style.cursor = 'grab';
+      } else if (state.mode === 'slider') {
+        el.canvas.style.cursor = state.splitAxis === 'vertical' ? 'ew-resize' : 'ns-resize';
+      } else {
+        el.canvas.style.cursor = 'crosshair';
+      }
+    }
+
+    // Active touch pointers for 2-finger pinch zoom
+    const activePointers = new Map();
+    let lastPinchDist = 0;
+
+    el.canvas.addEventListener('pointerdown', (e) => {
+      el.canvas.setPointerCapture(e.pointerId);
+      const rect = el.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      activePointers.set(e.pointerId, { x: sx, y: sy });
+
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        state.dragMode = 'pinch';
+        return;
+      }
+
+      // Middle or right mouse button always pans
+      if (e.button === 1 || e.button === 2) {
+        e.preventDefault();
+        state.dragMode = 'pan';
+        state.dragStartX = sx;
+        state.dragStartY = sy;
+        state.dragStartPanX = state.panX;
+        state.dragStartPanY = state.panY;
+        updateStageCursor();
+        return;
+      }
+
+      const zoomedIn = state.zoom > state.fitZoom * 1.05;
+      if (state.mode === 'slider' && (isNearDivider(sx, sy) || !zoomedIn)) {
+        state.dragMode = 'divider';
+        setSplitFromPointer(sx, sy);
+      } else if (state.mode === 'flicker' && !zoomedIn) {
+        toggleFlickerSide();
+      } else {
+        state.dragMode = 'pan';
+        state.dragStartX = sx;
+        state.dragStartY = sy;
+        state.dragStartPanX = state.panX;
+        state.dragStartPanY = state.panY;
+      }
+      updateStageCursor();
+    });
+
+    el.canvas.addEventListener('pointermove', (e) => {
+      const rect = el.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      state.cursorX = sx;
+      state.cursorY = sy;
+      state.cursorInStage = true;
+
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: sx, y: sy });
+      }
+
+      if (state.dragMode === 'pinch' && activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const midX = (pts[0].x + pts[1].x) / 2;
+        const midY = (pts[0].y + pts[1].y) / 2;
+        if (lastPinchDist > 10 && dist > 10) {
+          zoomAt(midX, midY, state.zoom * (dist / lastPinchDist));
+        }
+        lastPinchDist = dist;
+        return;
+      }
+
+      if (state.dragMode === 'divider') {
+        setSplitFromPointer(sx, sy);
+      } else if (state.dragMode === 'pan') {
+        state.panX = state.dragStartPanX + (sx - state.dragStartX);
+        state.panY = state.dragStartPanY + (sy - state.dragStartY);
+        requestRender();
+      } else {
+        const near = isNearDivider(sx, sy);
+        if (near !== state.hoverDivider) {
+          state.hoverDivider = near;
+          requestRender();
+        }
+        if (state.mode === 'loupe') {
+          requestRender();
+        }
+      }
+
+      updateStageCursor();
+      if (typeof updatePixelInspector === 'function') {
+        updatePixelInspector(sx, sy);
+      }
+    });
+
+    function endPointerDrag(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2 && state.dragMode === 'pinch') {
+        state.dragMode = null;
+      } else if (activePointers.size === 0) {
+        state.dragMode = null;
+      }
+      updateStageCursor();
+      requestRender();
+    }
+
+    el.canvas.addEventListener('pointerup', endPointerDrag);
+    el.canvas.addEventListener('pointercancel', endPointerDrag);
+    el.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    el.canvas.addEventListener('pointerleave', () => {
+      state.cursorInStage = false;
+      if (!state.dragMode && state.hoverDivider) {
+        state.hoverDivider = false;
+        requestRender();
+      }
+    });
+
+    el.canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const rect = el.canvas.getBoundingClientRect();
+      const sx = e.clientX - rect.left;
+      const sy = e.clientY - rect.top;
+      const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+      zoomAt(sx, sy, state.zoom * factor);
+      if (typeof updatePixelInspector === 'function') {
+        updatePixelInspector(sx, sy);
+      }
+    }, { passive: false });
+
+    // Minimap pointer interaction
+    el.minimapCanvas.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      el.minimapCanvas.setPointerCapture(e.pointerId);
+      state.dragMode = 'minimap';
+      jumpFromMinimap(e.clientX, e.clientY);
+    });
+    el.minimapCanvas.addEventListener('pointermove', (e) => {
+      if (state.dragMode === 'minimap') {
+        jumpFromMinimap(e.clientX, e.clientY);
+      }
+    });
+    el.minimapCanvas.addEventListener('pointerup', () => { state.dragMode = null; });
+
+    // ==================== Mode & Control Bindings ====================
+    function setMode(newMode) {
+      state.mode = newMode;
+      el.modeSegmented.querySelectorAll('.seg-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === newMode);
+      });
+      el.panelSlider.style.display = newMode === 'slider' ? 'inline-flex' : 'none';
+      el.panelDiff.style.display = newMode === 'diff' ? 'inline-flex' : 'none';
+      el.panelFlicker.style.display = newMode === 'flicker' ? 'inline-flex' : 'none';
+      el.panelOnion.style.display = newMode === 'onion' ? 'inline-flex' : 'none';
+      el.panelLoupe.style.display = newMode === 'loupe' ? 'inline-flex' : 'none';
+
+      if (newMode !== 'flicker' && state.flickerTimer) {
+        clearInterval(state.flickerTimer);
+        state.flickerTimer = null;
+        el.chkAutoFlicker.checked = false;
+      }
+      updateStageCursor();
+      requestRender();
+    }
+
+    function toggleFlickerSide() {
+      state.flickerSide = state.flickerSide === 'left' ? 'right' : 'left';
+      el.btnFlickerToggle.textContent = state.flickerSide === 'left' ? t('showingLeft') : t('showingRight');
+      requestRender();
+    }
+
+    function syncAutoFlickerTimer() {
+      if (state.flickerTimer) {
+        clearInterval(state.flickerTimer);
+        state.flickerTimer = null;
+      }
+      if (el.chkAutoFlicker.checked && state.mode === 'flicker') {
+        state.flickerTimer = setInterval(toggleFlickerSide, Number(el.selFlickerSpeed.value) || 700);
+      }
+    }
+
+    el.modeSegmented.addEventListener('click', (e) => {
+      const btn = e.target.closest('.seg-btn');
+      if (btn && btn.dataset.mode) setMode(btn.dataset.mode);
+    });
+
+    el.btnSplitAxis.addEventListener('click', () => {
+      state.splitAxis = state.splitAxis === 'vertical' ? 'horizontal' : 'vertical';
+      el.splitAxisText.textContent = state.splitAxis === 'vertical' ? t('axisVertical') : t('axisHorizontal');
+      updateStageCursor();
+      requestRender();
+    });
+
+    el.rangeSplit.addEventListener('input', () => {
+      state.splitRatio = Number(el.rangeSplit.value) / 1000;
+      el.valSplit.textContent = Math.round(state.splitRatio * 100) + '%';
+      requestRender();
+    });
+
+    el.btnCenterSplit.addEventListener('click', () => {
+      state.splitRatio = 0.5;
+      state.handleRatioCross = 0.5;
+      syncSplitSliderUI();
+      requestRender();
+    });
+
+    el.rangeDiffGain.addEventListener('input', () => {
+      state.diffGain = Number(el.rangeDiffGain.value);
+      el.valDiffGain.textContent = state.diffGain + 'x';
+      state.diffDirty = true;
+      requestRender();
+    });
+
+    el.selDiffStyle.addEventListener('change', () => {
+      state.diffStyle = el.selDiffStyle.value;
+      state.diffDirty = true;
+      requestRender();
+    });
+
+    el.btnFlickerToggle.addEventListener('click', toggleFlickerSide);
+    el.chkAutoFlicker.addEventListener('change', syncAutoFlickerTimer);
+    el.selFlickerSpeed.addEventListener('change', syncAutoFlickerTimer);
+
+    el.rangeOnion.addEventListener('input', () => {
+      state.onionOpacity = Number(el.rangeOnion.value) / 100;
+      el.valOnion.textContent = el.rangeOnion.value + '%';
+      requestRender();
+    });
+
+    el.selLoupeZoom.addEventListener('change', () => {
+      state.loupeZoom = Number(el.selLoupeZoom.value);
+      requestRender();
+    });
+
+    el.rangeLoupeSize.addEventListener('input', () => {
+      state.loupeSize = Number(el.rangeLoupeSize.value);
+      el.valLoupeSize.textContent = state.loupeSize + 'px';
+      requestRender();
+    });
+
+    el.selLoupeBase.addEventListener('change', () => {
+      state.loupeBase = el.selLoupeBase.value;
+      requestRender();
+    });
+
+    // Zoom toolbar buttons
+    el.btnZoomIn.addEventListener('click', () => {
+      const { viewW, viewH } = getStageSize();
+      zoomAt(viewW / 2, viewH / 2, state.zoom * 1.35);
+    });
+    el.btnZoomOut.addEventListener('click', () => {
+      const { viewW, viewH } = getStageSize();
+      zoomAt(viewW / 2, viewH / 2, state.zoom / 1.35);
+    });
+    el.btnZoomReset.addEventListener('click', fitToView);
+    el.btnZoom1to1.addEventListener('click', setZoom1to1);
+    el.btnPixelated.addEventListener('click', () => {
+      state.pixelated = !state.pixelated;
+      updateZoomUI();
+      requestRender();
+    });
+
+    el.selAlign.addEventListener('change', () => {
+      state.alignMode = el.selAlign.value;
+      state.diffDirty = true;
+      fitToView();
+    });
+
+    el.selPasteTarget.addEventListener('change', () => {
+      state.pasteTarget = el.selPasteTarget.value;
+    });
+
+    // Background swatches
+    document.querySelectorAll('.bg-swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        document.querySelectorAll('.bg-swatch').forEach((b) => b.classList.remove('active'));
+        sw.classList.add('active');
+        state.bgStyle = sw.dataset.bg;
+        el.stage.className = 'stage bg-' + state.bgStyle;
+      });
+    });
+
+    // Hold-to-Compare button
+    function startPeek() {
+      if (state.isPeeking) return;
+      state.isPeeking = true;
+      if (state.mode === 'flicker') {
+        state.peekSide = state.flickerSide === 'left' ? 'right' : 'left';
+      } else {
+        state.peekSide = state.peekSide === 'left' ? 'right' : 'left';
+      }
+      el.peekBanner.textContent = state.peekSide === 'left' ? t('peekLeft') : t('peekRight');
+      el.peekBanner.classList.add('visible');
+      el.btnHoldCompare.classList.add('active');
+      requestRender();
+    }
+
+    function stopPeek() {
+      if (!state.isPeeking) return;
+      state.isPeeking = false;
+      el.peekBanner.classList.remove('visible');
+      el.btnHoldCompare.classList.remove('active');
+      requestRender();
+    }
+
+    el.btnHoldCompare.addEventListener('pointerdown', startPeek);
+    el.btnHoldCompare.addEventListener('pointerup', stopPeek);
+    el.btnHoldCompare.addEventListener('pointerleave', stopPeek);
+
+    // ==================== Pixel RGB & Delta Inspector ====================
+    function sampleImagePixel(imgEntry, rect, wx, wy) {
+      if (!imgEntry || !rect) return null;
+      if (wx < rect.x || wx >= rect.x + rect.w || wy < rect.y || wy >= rect.y + rect.h) {
+        return null;
+      }
+      const u = (wx - rect.x) / rect.w;
+      const v = (wy - rect.y) / rect.h;
+      const sx = Math.min(imgEntry.width - 1, Math.max(0, Math.floor(u * imgEntry.width)));
+      const sy = Math.min(imgEntry.height - 1, Math.max(0, Math.floor(v * imgEntry.height)));
+
+      probeCtx.clearRect(0, 0, 1, 1);
+      probeCtx.imageSmoothingEnabled = false;
+      probeCtx.drawImage(imgEntry.img, sx, sy, 1, 1, 0, 0, 1, 1);
+      const d = probeCtx.getImageData(0, 0, 1, 1).data;
+      return { r: d[0], g: d[1], b: d[2], a: d[3], sx, sy };
+    }
+
+    function rgbToHex(r, g, b) {
+      return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+    }
+
+    function updatePixelInspector(sx, sy) {
+      if (!state.showHud) return;
+      const { left, right } = getImages();
+      const { worldW, worldH, rectL, rectR } = getDrawRects();
+      const wx = (sx - state.panX) / state.zoom;
+      const wy = (sy - state.panY) / state.zoom;
+
+      if (wx < 0 || wy < 0 || wx >= worldW || wy >= worldH || (!left && !right)) {
+        el.hudCoord.textContent = 'X: —, Y: —';
+        el.hudRgbL.textContent = '—';
+        el.hudRgbR.textContent = '—';
+        el.hudSwatchL.style.background = 'transparent';
+        el.hudSwatchR.style.background = 'transparent';
+        el.hudDelta.textContent = 'ΔRGB: —';
+        el.hudDelta.classList.remove('has-diff');
+        return;
+      }
+
+      el.hudCoord.textContent = `X: ${Math.floor(wx)}, Y: ${Math.floor(wy)}`;
+      const pxL = sampleImagePixel(left, rectL, wx, wy);
+      const pxR = sampleImagePixel(right, rectR, wx, wy);
+
+      if (pxL) {
+        const hexL = rgbToHex(pxL.r, pxL.g, pxL.b);
+        el.hudSwatchL.style.background = `rgb(${pxL.r},${pxL.g},${pxL.b})`;
+        el.hudRgbL.textContent = `${hexL} (${pxL.r},${pxL.g},${pxL.b})`;
+      } else {
+        el.hudSwatchL.style.background = 'transparent';
+        el.hudRgbL.textContent = '—';
+      }
+
+      if (pxR) {
+        const hexR = rgbToHex(pxR.r, pxR.g, pxR.b);
+        el.hudSwatchR.style.background = `rgb(${pxR.r},${pxR.g},${pxR.b})`;
+        el.hudRgbR.textContent = `${hexR} (${pxR.r},${pxR.g},${pxR.b})`;
+      } else {
+        el.hudSwatchR.style.background = 'transparent';
+        el.hudRgbR.textContent = '—';
+      }
+
+      if (pxL && pxR) {
+        const dr = Math.abs(pxL.r - pxR.r);
+        const dg = Math.abs(pxL.g - pxR.g);
+        const db = Math.abs(pxL.b - pxR.b);
+        const dMax = Math.max(dr, dg, db);
+        el.hudDelta.textContent = `ΔRGB: ${dMax} (${dr},${dg},${db})`;
+        el.hudDelta.classList.toggle('has-diff', dMax > 0);
+      } else {
+        el.hudDelta.textContent = 'ΔRGB: —';
+        el.hudDelta.classList.remove('has-diff');
+      }
+    }
+
+    el.btnToggleHud.addEventListener('click', () => {
+      state.showHud = !state.showHud;
+      el.btnToggleHud.classList.toggle('active', state.showHud);
+      el.inspectorHud.classList.toggle('hidden', !state.showHud);
+    });
+
+    // ==================== Image Loading & Pair Queue Management ====================
+    let pairIdSeq = 1;
+
+    function revokeEntryUrl(entry) {
+      if (entry && entry.blobUrl && entry.revokeOnDispose) {
+        try { URL.revokeObjectURL(entry.blobUrl); } catch (_) {}
+      }
+    }
+
+    function createEmptyPair(customTitle) {
+      return {
+        id: pairIdSeq++,
+        title: customTitle || '',
+        left: null,
+        right: null,
+        labelLeft: state.lang === 'zh' ? 'Before (原圖)' : 'Before',
+        labelRight: state.lang === 'zh' ? 'After (對比)' : 'After'
+      };
+    }
+
+    function loadFileAsEntry(file) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type.startsWith('image/')) {
+          reject(new Error('Unsupported image file'));
+          return;
+        }
+        const blobUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          resolve({
+            name: file.name || 'clipboard.png',
+            size: file.size || 0,
+            type: file.type,
+            width: img.naturalWidth || img.width,
+            height: img.naturalHeight || img.height,
+            img,
+            thumbSrc: blobUrl,
+            blobUrl,
+            revokeOnDispose: true
+          });
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(blobUrl);
+          reject(new Error('Failed to decode image: ' + file.name));
+        };
+        img.src = blobUrl;
+      });
+    }
+
+    function assignEntryToCurrentPair(side, entry, autoFit = true) {
+      if (state.pairs.length === 0) {
+        state.pairs.push(createEmptyPair());
+        state.activePairIndex = 0;
+      }
+      const pair = getActivePair();
+      const prevL = pair.left;
+      const prevR = pair.right;
+      const hadAnyImage = Boolean(prevL || prevR);
+
+      if (side === 'left') {
+        revokeEntryUrl(pair.left);
+        pair.left = entry;
+      } else {
+        revokeEntryUrl(pair.right);
+        pair.right = entry;
+      }
+
+      // Clear demo title if replacing demo images
+      if (pair.isDemo) {
+        pair.isDemo = false;
+        pair.title = '';
+      }
+
+      state.diffDirty = true;
+      updateMetadataUI();
+      renderQueueUI();
+
+      if (!hadAnyImage || autoFit) {
+        fitToView();
+      } else {
+        requestRender();
+      }
+    }
+
+    function selectPair(index) {
+      if (index < 0 || index >= state.pairs.length) return;
+      // Save current custom labels before switching
+      const cur = getActivePair();
+      if (cur) {
+        cur.labelLeft = el.inputLabelLeft.value;
+        cur.labelRight = el.inputLabelRight.value;
+      }
+
+      state.activePairIndex = index;
+      const next = getActivePair();
+      if (next) {
+        el.inputLabelLeft.value = next.labelLeft;
+        el.inputLabelRight.value = next.labelRight;
+      }
+      state.diffDirty = true;
+      updateMetadataUI();
+      renderQueueUI();
+      fitToView();
+    }
+
+    function updateMetadataUI() {
+      const { left, right } = getImages();
+      if (left) {
+        const sizeStr = left.size ? ` · ${formatBytes(left.size)}` : '';
+        el.metaLeftText.textContent = `${left.name} · ${left.width}×${left.height}${sizeStr}`;
+        el.metaLeftText.title = el.metaLeftText.textContent;
+      } else {
+        el.metaLeftText.textContent = t('notLoadedLeft');
+      }
+
+      if (right) {
+        const sizeStr = right.size ? ` · ${formatBytes(right.size)}` : '';
+        let deltaPct = '';
+        if (left && left.size > 0 && right.size > 0) {
+          const pct = (((right.size - left.size) / left.size) * 100).toFixed(1);
+          deltaPct = ` (${pct > 0 ? '+' : ''}${pct}%)`;
+        }
+        el.metaRightText.textContent = `${right.name} · ${right.width}×${right.height}${sizeStr}${deltaPct}`;
+        el.metaRightText.title = el.metaRightText.textContent;
+      } else {
+        el.metaRightText.textContent = t('notLoadedRight');
+      }
+    }
+
+    function renderQueueUI() {
+      el.queueCountPill.textContent = String(state.pairs.length);
+      el.queueList.innerHTML = '';
+
+      state.pairs.forEach((pair, idx) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'pair-card' + (idx === state.activePairIndex ? ' active' : '');
+
+        const thumbs = document.createElement('span');
+        thumbs.className = 'pair-thumbs';
+        if (pair.left && pair.left.thumbSrc) {
+          const imL = document.createElement('img');
+          imL.src = pair.left.thumbSrc;
+          imL.alt = 'L';
+          thumbs.appendChild(imL);
+        }
+        if (pair.right && pair.right.thumbSrc) {
+          const imR = document.createElement('img');
+          imR.src = pair.right.thumbSrc;
+          imR.alt = 'R';
+          thumbs.appendChild(imR);
+        }
+        if (thumbs.childNodes.length > 0) {
+          card.appendChild(thumbs);
+        }
+
+        const label = document.createElement('span');
+        const fallbackName = pair.title
+          || (pair.left ? pair.left.name.replace(/\.[^.]+$/, '') : '')
+          || (pair.right ? pair.right.name.replace(/\.[^.]+$/, '') : '')
+          || (state.lang === 'zh' ? '空白組' : 'Empty');
+        label.textContent = `#${idx + 1} ${fallbackName.slice(0, 18)}`;
+        card.appendChild(label);
+
+        card.addEventListener('click', () => selectPair(idx));
+        el.queueList.appendChild(card);
+      });
+    }
+
+    el.inputLabelLeft.addEventListener('input', () => {
+      const p = getActivePair();
+      if (p) p.labelLeft = el.inputLabelLeft.value;
+    });
+    el.inputLabelRight.addEventListener('input', () => {
+      const p = getActivePair();
+      if (p) p.labelRight = el.inputLabelRight.value;
+    });
+
+    // File buttons & Swap
+    el.btnLoadLeft.addEventListener('click', () => el.fileInputLeft.click());
+    el.btnLoadRight.addEventListener('click', () => el.fileInputRight.click());
+
+    el.fileInputLeft.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        try {
+          const entry = await loadFileAsEntry(file);
+          assignEntryToCurrentPair('left', entry, false);
+          showToast((state.lang === 'zh' ? '已載入左圖：' : 'Loaded Left: ') + entry.name);
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+      e.target.value = '';
+    });
+
+    el.fileInputRight.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        try {
+          const entry = await loadFileAsEntry(file);
+          assignEntryToCurrentPair('right', entry, false);
+          showToast((state.lang === 'zh' ? '已載入右圖：' : 'Loaded Right: ') + entry.name);
+        } catch (err) {
+          showToast(err.message);
+        }
+      }
+      e.target.value = '';
+    });
+
+    function swapLeftRight() {
+      const pair = getActivePair();
+      if (!pair) return;
+      const tmp = pair.left;
+      pair.left = pair.right;
+      pair.right = tmp;
+      state.diffDirty = true;
+      updateMetadataUI();
+      renderQueueUI();
+      requestRender();
+      showToast(state.lang === 'zh' ? '⇄ 已對調左右圖片' : '⇄ Swapped Left & Right');
+    }
+
+    el.btnSwap.addEventListener('click', swapLeftRight);
+
+    // Queue controls
+    el.btnToggleQueue.addEventListener('click', () => {
+      state.showQueue = !state.showQueue;
+      el.btnToggleQueue.classList.toggle('active', state.showQueue);
+      el.queueTray.classList.toggle('hidden', !state.showQueue);
+      requestRender();
+    });
+
+    el.btnPrevPair.addEventListener('click', () => {
+      if (state.pairs.length > 1) {
+        selectPair((state.activePairIndex - 1 + state.pairs.length) % state.pairs.length);
+      }
+    });
+
+    el.btnNextPair.addEventListener('click', () => {
+      if (state.pairs.length > 1) {
+        selectPair((state.activePairIndex + 1) % state.pairs.length);
+      }
+    });
+
+    el.btnAddEmptyPair.addEventListener('click', () => {
+      state.pairs.push(createEmptyPair());
+      selectPair(state.pairs.length - 1);
+    });
+
+    el.btnBatchImport.addEventListener('click', () => el.fileInputBatch.click());
+
+    el.fileInputBatch.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) {
+        await handleBatchFiles(files, 'auto');
+      }
+      e.target.value = '';
+    });
+
+    el.btnRemovePair.addEventListener('click', () => {
+      const cur = getActivePair();
+      if (!cur) return;
+      revokeEntryUrl(cur.left);
+      revokeEntryUrl(cur.right);
+      state.pairs.splice(state.activePairIndex, 1);
+      if (state.pairs.length === 0) {
+        state.pairs.push(createEmptyPair());
+      }
+      const nextIdx = Math.min(state.activePairIndex, state.pairs.length - 1);
+      state.activePairIndex = nextIdx;
+      const p = getActivePair();
+      el.inputLabelLeft.value = p.labelLeft;
+      el.inputLabelRight.value = p.labelRight;
+      state.diffDirty = true;
+      updateMetadataUI();
+      renderQueueUI();
+      fitToView();
+    });
+
+    async function handleBatchFiles(fileList, targetZone) {
+      const imageFiles = Array.from(fileList).filter((f) => f.type && f.type.startsWith('image/'));
+      if (imageFiles.length === 0) {
+        showToast(state.lang === 'zh' ? '⚠️ 請選擇支援的圖片格式' : '⚠️ Please drop valid image files');
+        return;
+      }
+
+      // Single file dropped onto Left, Right, or Auto
+      if (imageFiles.length === 1) {
+        const entry = await loadFileAsEntry(imageFiles[0]);
+        let side = targetZone;
+        if (side === 'auto') {
+          const p = getActivePair();
+          side = (!p || !p.left || p.isDemo) ? 'left' : (!p.right ? 'right' : 'left');
+        }
+        assignEntryToCurrentPair(side, entry, true);
+        showToast((side === 'left' ? '◀ ' : '▶ ') + entry.name);
+        return;
+      }
+
+      // Sort naturally so image_before.png / image_after.png or 01.jpg / 02.jpg pair reliably
+      imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+      if (imageFiles.length === 2) {
+        const [entryL, entryR] = await Promise.all([
+          loadFileAsEntry(imageFiles[0]),
+          loadFileAsEntry(imageFiles[1])
+        ]);
+        const cur = getActivePair();
+        if (cur) {
+          revokeEntryUrl(cur.left);
+          revokeEntryUrl(cur.right);
+          cur.left = entryL;
+          cur.right = entryR;
+          cur.isDemo = false;
+          cur.title = '';
+        }
+        state.diffDirty = true;
+        updateMetadataUI();
+        renderQueueUI();
+        fitToView();
+        showToast(state.lang === 'zh' ? `✅ 已配對載入：${entryL.name} ⇄ ${entryR.name}` : `✅ Paired 2 images`);
+        return;
+      }
+
+      // 3+ files: batch pair into queue
+      const entries = await Promise.all(imageFiles.map((f) => loadFileAsEntry(f)));
+      if (state.pairs.length === 1 && state.pairs[0].isDemo) {
+        state.pairs = [];
+      }
+      let firstNewIdx = state.pairs.length;
+      for (let i = 0; i < entries.length; i += 2) {
+        const p = createEmptyPair();
+        p.left = entries[i] || null;
+        p.right = entries[i + 1] || null;
+        state.pairs.push(p);
+      }
+      state.showQueue = true;
+      el.btnToggleQueue.classList.add('active');
+      el.queueTray.classList.remove('hidden');
+      selectPair(firstNewIdx);
+      showToast(
+        state.lang === 'zh'
+          ? `📂 已批次匯入 ${entries.length} 張圖片（共新增 ${Math.ceil(entries.length / 2)} 組對比）`
+          : `📂 Imported ${entries.length} images into batch queue`
+      );
+    }
+
+    // ==================== 3-Zone Drag & Drop + Clipboard Paste ====================
+    let dragDepth = 0;
+
+    window.addEventListener('dragenter', (e) => {
+      if (e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files')) {
+        e.preventDefault();
+        dragDepth++;
+        el.dropOverlay.classList.add('visible');
+      }
+    });
+
+    window.addEventListener('dragover', (e) => {
+      if (el.dropOverlay.classList.contains('visible')) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        const card = e.target.closest('.drop-zone-card');
+        el.dropOverlay.querySelectorAll('.drop-zone-card').forEach((c) => {
+          c.classList.toggle('active', c === card);
+        });
+      }
+    });
+
+    window.addEventListener('dragleave', (e) => {
+      if (el.dropOverlay.classList.contains('visible')) {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (dragDepth === 0 || e.relatedTarget === null) {
+          dragDepth = 0;
+          el.dropOverlay.classList.remove('visible');
+          el.dropOverlay.querySelectorAll('.drop-zone-card').forEach((c) => c.classList.remove('active'));
+        }
+      }
+    });
+
+    window.addEventListener('drop', async (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
+      e.preventDefault();
+      dragDepth = 0;
+      const card = e.target.closest('.drop-zone-card');
+      const zone = card ? card.dataset.drop : 'auto';
+      el.dropOverlay.classList.remove('visible');
+      el.dropOverlay.querySelectorAll('.drop-zone-card').forEach((c) => c.classList.remove('active'));
+      try {
+        await handleBatchFiles(e.dataTransfer.files, zone);
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    window.addEventListener('paste', async (e) => {
+      if (!e.clipboardData || !e.clipboardData.items) return;
+      const imgItems = Array.from(e.clipboardData.items).filter((it) => it.type.startsWith('image/'));
+      if (imgItems.length === 0) return;
+      e.preventDefault();
+
+      const file = imgItems[0].getAsFile();
+      if (!file) return;
+
+      let targetSide = state.pasteTarget;
+      if (targetSide === 'auto') {
+        targetSide = state.nextAutoPaste;
+        state.nextAutoPaste = targetSide === 'left' ? 'right' : 'left';
+      }
+
+      const stampedName = `clipboard-${targetSide}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.png`;
+      const namedFile = new File([file], stampedName, { type: file.type || 'image/png' });
+      try {
+        const entry = await loadFileAsEntry(namedFile);
+        assignEntryToCurrentPair(targetSide, entry, false);
+        showToast(
+          state.lang === 'zh'
+            ? `📋 已貼上剪貼簿圖片至「${targetSide === 'left' ? '左圖' : '右圖'}」`
+            : `📋 Pasted image to ${targetSide === 'left' ? 'Left' : 'Right'}`
+        );
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    // ==================== Procedural Offline Demo Generator ====================
+    // Creates two 1280x800 test images entirely in local Canvas memory:
+    // Left (Before): Crisp original scene with sharpness star, color checker, gradients & fine text.
+    // Right (After): Subtle color tone shift + slight detail softening + faint corner watermark + near-invisible hidden watermark!
+    function renderDemoBaseScene(c, w, h, variant) {
+      const g = c.getContext('2d');
+
+      // Rich twilight sky gradient (variant B has subtle warm/magenta tone shift)
+      const sky = g.createLinearGradient(0, 0, 0, h * 0.68);
+      if (variant === 'before') {
+        sky.addColorStop(0, '#0f172a');
+        sky.addColorStop(0.5, '#1e3a5f');
+        sky.addColorStop(1, '#f59e0b');
+      } else {
+        sky.addColorStop(0, '#14152e');
+        sky.addColorStop(0.5, '#263864');
+        sky.addColorStop(1, '#fb923c');
+      }
+      g.fillStyle = sky;
+      g.fillRect(0, 0, w, h);
+
+      // Glowing sun / moon disc
+      const sunGrad = g.createRadialGradient(w * 0.72, h * 0.34, 8, w * 0.72, h * 0.34, 150);
+      sunGrad.addColorStop(0, variant === 'before' ? '#fffbeb' : '#fef3c7');
+      sunGrad.addColorStop(0.35, variant === 'before' ? 'rgba(251, 191, 36, 0.85)' : 'rgba(249, 115, 22, 0.85)');
+      sunGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      g.fillStyle = sunGrad;
+      g.fillRect(w * 0.5, h * 0.1, 400, 360);
+
+      // Layered mountain & architectural skyline (crisp edges for sharpness inspection)
+      g.fillStyle = variant === 'before' ? '#1e293b' : '#232c40';
+      g.beginPath();
+      g.moveTo(0, h * 0.65);
+      g.lineTo(w * 0.18, h * 0.44);
+      g.lineTo(w * 0.35, h * 0.56);
+      g.lineTo(w * 0.54, h * 0.39);
+      g.lineTo(w * 0.75, h * 0.55);
+      g.lineTo(w * 0.9, h * 0.46);
+      g.lineTo(w, h * 0.58);
+      g.lineTo(w, h);
+      g.lineTo(0, h);
+      g.closePath();
+      g.fill();
+
+      // City buildings with fine window grid (tests pixel-level sharpness & alignment)
+      const buildings = [
+        [70, 390, 95, 220], [180, 340, 110, 270], [310, 420, 85, 190],
+        [420, 360, 120, 250], [820, 375, 105, 235], [945, 330, 125, 280], [1090, 400, 115, 210]
+      ];
+      buildings.forEach(([bx, by, bw, bh], bIdx) => {
+        g.fillStyle = bIdx % 2 === 0 ? '#0f172a' : '#162032';
+        g.fillRect(bx, by, bw, bh);
+        g.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        g.lineWidth = 1;
+        g.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+
+        for (let wy = by + 14; wy < by + bh - 16; wy += 16) {
+          for (let wx = bx + 12; wx < bx + bw - 14; wx += 16) {
+            const lit = ((wx * 7 + wy * 13 + bIdx * 5) % 11) > 4;
+            g.fillStyle = lit
+              ? (variant === 'before' ? '#fde68a' : '#fed7aa')
+              : 'rgba(30, 41, 59, 0.8)';
+            g.fillRect(wx, wy, 8, 9);
+          }
+        }
+      });
+
+      // Water reflection at bottom
+      const water = g.createLinearGradient(0, h * 0.68, 0, h);
+      water.addColorStop(0, variant === 'before' ? '#0f243d' : '#132642');
+      water.addColorStop(1, '#070b12');
+      g.fillStyle = water;
+      g.fillRect(0, h * 0.68, w, h * 0.32);
+
+      for (let ry = h * 0.7; ry < h - 12; ry += 7) {
+        const waveW = 80 + ((ry * 19) % 140);
+        const waveX = (w * 0.72) - waveW / 2 + Math.sin(ry * 0.25) * 18;
+        g.fillStyle = 'rgba(251, 191, 36, 0.22)';
+        g.fillRect(waveX, ry, waveW, 2);
+      }
+
+      // Precision Sharpness & Color Reference Card in foreground center
+      const cardX = 565;
+      const cardY = 420;
+      g.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      g.strokeStyle = '#475569';
+      g.lineWidth = 2;
+      g.fillRect(cardX, cardY, 230, 295);
+      g.strokeRect(cardX, cardY, 230, 295);
+
+      // Siemens Star for sharpness check
+      const starCX = cardX + 115;
+      const starCY = cardY + 95;
+      const starR = 66;
+      const spokes = 36;
+      g.save();
+      g.beginPath();
+      g.arc(starCX, starCY, starR, 0, Math.PI * 2);
+      g.fillStyle = '#0b0f19';
+      g.fill();
+      g.clip();
+      g.fillStyle = '#f8fafc';
+      for (let i = 0; i < spokes; i += 2) {
+        const a0 = (i / spokes) * Math.PI * 2;
+        const a1 = ((i + 1) / spokes) * Math.PI * 2;
+        g.beginPath();
+        g.moveTo(starCX, starCY);
+        g.arc(starCX, starCY, starR + 2, a0, a1);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+
+      // Color Checker Patches
+      const swatches = [
+        '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6',
+        '#8b5cf6', '#ec4899', '#f8fafc', '#94a3b8', '#475569', '#0f172a'
+      ];
+      swatches.forEach((col, idx) => {
+        const colIdx = idx % 6;
+        const rowIdx = Math.floor(idx / 6);
+        g.fillStyle = col;
+        g.fillRect(cardX + 19 + colIdx * 33, cardY + 182 + rowIdx * 32, 27, 25);
+      });
+
+      g.fillStyle = '#e2e8f0';
+      g.font = 'bold 13px monospace';
+      g.textAlign = 'center';
+      g.fillText('SHARPNESS & TONE CHART', cardX + 115, cardY + 268);
+      g.font = '11px monospace';
+      g.fillStyle = '#94a3b8';
+      g.fillText('1px / 2px LINE TEST ||| || |||', cardX + 115, cardY + 285);
+    }
+
+    function loadDemoPair() {
+      const w = 1280;
+      const h = 800;
+
+      // 1. Render crisp Left (Before)
+      const canvasL = document.createElement('canvas');
+      canvasL.width = w;
+      canvasL.height = h;
+      renderDemoBaseScene(canvasL, w, h, 'before');
+
+      // 2. Render Right (After): slightly softened + subtle tone shift + 2 watermarks!
+      const tempR = document.createElement('canvas');
+      tempR.width = w;
+      tempR.height = h;
+      renderDemoBaseScene(tempR, w, h, 'after');
+
+      const canvasR = document.createElement('canvas');
+      canvasR.width = w;
+      canvasR.height = h;
+      const ctxR = canvasR.getContext('2d');
+
+      // Slight softness simulation via subtle down/up-sample blend on details
+      const softCanvas = document.createElement('canvas');
+      softCanvas.width = Math.round(w * 0.58);
+      softCanvas.height = Math.round(h * 0.58);
+      const softCtx = softCanvas.getContext('2d');
+      softCtx.drawImage(tempR, 0, 0, softCanvas.width, softCanvas.height);
+
+      ctxR.drawImage(tempR, 0, 0);
+      ctxR.save();
+      ctxR.globalAlpha = 0.55;
+      ctxR.drawImage(softCanvas, 0, 0, w, h);
+      ctxR.restore();
+
+      // Visible-if-you-look-closely corner watermark (alpha = 0.085)
+      ctxR.save();
+      ctxR.fillStyle = 'rgba(255, 255, 255, 0.085)';
+      ctxR.font = 'bold 28px system-ui, sans-serif';
+      ctxR.textAlign = 'right';
+      ctxR.fillText('© DEMO PREVIEW WATERMARK', w - 36, h - 38);
+
+      // Almost-invisible hidden watermark across upper sky (alpha = 0.018 -> ~3 RGB delta, lights up in Diff Mode!)
+      ctxR.translate(w * 0.36, h * 0.22);
+      ctxR.rotate(-0.14);
+      ctxR.fillStyle = 'rgba(255, 255, 255, 0.022)';
+      ctxR.font = 'bold 44px monospace';
+      ctxR.textAlign = 'center';
+      ctxR.fillText('HIDDEN-ID-2026 · 隱藏浮水印測試', 0, 0);
+      ctxR.restore();
+
+      const dataUrlL = canvasL.toDataURL('image/png');
+      const dataUrlR = canvasR.toDataURL('image/png');
+
+      const imgL = new Image();
+      const imgR = new Image();
+      let loaded = 0;
+      const onDone = () => {
+        loaded++;
+        if (loaded < 2) return;
+        const pair = createEmptyPair(state.lang === 'zh' ? '範例測試圖' : 'Demo Preset');
+        pair.isDemo = true;
+        pair.labelLeft = state.lang === 'zh' ? 'Before (原始銳利無浮水印)' : 'Before (Original Clean)';
+        pair.labelRight = state.lang === 'zh' ? 'After (微調色+柔化+隱藏浮水印)' : 'After (Toned + Soft + Watermark)';
+        pair.left = {
+          name: 'demo-before-clean.png',
+          size: 0,
+          type: 'image/png',
+          width: w,
+          height: h,
+          img: imgL,
+          thumbSrc: dataUrlL,
+          revokeOnDispose: false
+        };
+        pair.right = {
+          name: 'demo-after-watermarked.png',
+          size: 0,
+          type: 'image/png',
+          width: w,
+          height: h,
+          img: imgR,
+          thumbSrc: dataUrlR,
+          revokeOnDispose: false
+        };
+
+        if (state.pairs.length === 0) {
+          state.pairs.push(pair);
+          state.activePairIndex = 0;
+        } else {
+          const cur = getActivePair();
+          revokeEntryUrl(cur.left);
+          revokeEntryUrl(cur.right);
+          state.pairs[state.activePairIndex] = pair;
+        }
+
+        el.inputLabelLeft.value = pair.labelLeft;
+        el.inputLabelRight.value = pair.labelRight;
+        state.splitRatio = 0.5;
+        syncSplitSliderUI();
+        state.diffDirty = true;
+        updateMetadataUI();
+        renderQueueUI();
+        fitToView();
+      };
+      imgL.onload = onDone;
+      imgR.onload = onDone;
+      imgL.src = dataUrlL;
+      imgR.src = dataUrlR;
+    }
+
+    el.btnDemo.addEventListener('click', () => {
+      loadDemoPair();
+      showToast(state.lang === 'zh' ? '✨ 已載入內建離線測試圖（可試試「2 差異高亮」抓隱藏浮水印！）' : '✨ Loaded offline demo pair');
+    });
+
+    // ==================== PNG Snapshot Export ====================
+    function exportComparisonPng() {
+      const { viewW, viewH } = getStageSize();
+      const scale = 2; // Crisp 2x export
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = Math.round(viewW * scale);
+      outCanvas.height = Math.round(viewH * scale);
+      const outCtx = outCanvas.getContext('2d');
+
+      // 1. Background fill matching selected stage background
+      if (state.bgStyle === 'white') {
+        outCtx.fillStyle = '#f1f5f9';
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      } else if (state.bgStyle === 'black') {
+        outCtx.fillStyle = '#000000';
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      } else if (state.bgStyle === 'checker') {
+        const tile = 20 * scale;
+        outCtx.fillStyle = '#22262e';
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+        outCtx.fillStyle = '#2e3440';
+        for (let y = 0; y < outCanvas.height; y += tile) {
+          for (let x = 0; x < outCanvas.width; x += tile) {
+            if (((x / tile + y / tile) | 0) % 2 === 0) {
+              outCtx.fillRect(x, y, tile, tile);
+            }
+          }
+        }
+      } else {
+        outCtx.fillStyle = '#121417';
+        outCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
+      }
+
+      // 2. Copy rendered comparison canvas
+      outCtx.drawImage(el.canvas, 0, 0, outCanvas.width, outCanvas.height);
+
+      // 3. Draw Before / After Corner Badges onto exported PNG
+      outCtx.save();
+      outCtx.scale(scale, scale);
+      const labelL = el.inputLabelLeft.value.trim();
+      const labelR = el.inputLabelRight.value.trim();
+      outCtx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+
+      if (labelL && state.mode !== 'diff') {
+        const tw = outCtx.measureText(labelL).width + 26;
+        outCtx.fillStyle = 'rgba(15, 18, 24, 0.82)';
+        outCtx.fillRect(14, 14, tw, 28);
+        outCtx.fillStyle = '#3b82f6';
+        outCtx.fillRect(14, 14, 3, 28);
+        outCtx.fillStyle = '#ffffff';
+        outCtx.textAlign = 'left';
+        outCtx.fillText(labelL, 26, 33);
+      }
+
+      if (labelR && state.mode !== 'diff') {
+        const tw = outCtx.measureText(labelR).width + 26;
+        outCtx.fillStyle = 'rgba(15, 18, 24, 0.82)';
+        outCtx.fillRect(viewW - 14 - tw, 14, tw, 28);
+        outCtx.fillStyle = '#10b981';
+        outCtx.fillRect(viewW - 17, 14, 3, 28);
+        outCtx.fillStyle = '#ffffff';
+        outCtx.textAlign = 'right';
+        outCtx.fillText(labelR, viewW - 26, 33);
+      }
+      outCtx.restore();
+
+      outCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        a.href = url;
+        a.download = `comparison-${ts}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast(state.lang === 'zh' ? '📷 已匯出 PNG 對比截圖！' : '📷 Exported comparison PNG!');
+      }, 'image/png');
+    }
+
+    el.btnExport.addEventListener('click', exportComparisonPng);
+
+    // ==================== Language Toggle & Help Modal ====================
+    function applyLanguage() {
+      document.documentElement.lang = state.lang === 'zh' ? 'zh-Hant' : 'en';
+      el.btnLang.textContent = state.lang === 'zh' ? 'EN' : '繁';
+      document.querySelectorAll('[data-i18n]').forEach((node) => {
+        const key = node.getAttribute('data-i18n');
+        if (key) node.textContent = t(key);
+      });
+      el.splitAxisText.textContent = state.splitAxis === 'vertical' ? t('axisVertical') : t('axisHorizontal');
+      el.btnFlickerToggle.textContent = state.flickerSide === 'left' ? t('showingLeft') : t('showingRight');
+      state.diffDirty = true;
+      updateMetadataUI();
+      renderQueueUI();
+      requestRender();
+    }
+
+    el.btnLang.addEventListener('click', () => {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      applyLanguage();
+    });
+
+    el.btnHelp.addEventListener('click', () => el.helpModal.classList.add('open'));
+    el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.remove('open'));
+    el.helpModal.addEventListener('click', (e) => {
+      if (e.target === el.helpModal) el.helpModal.classList.remove('open');
+    });
+
+    // ==================== Global Keyboard Shortcuts ====================
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
+        if (e.key === 'Escape') document.activeElement.blur();
+        return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (!e.repeat) startPeek();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        el.helpModal.classList.remove('open');
+        return;
+      }
+
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const step = e.shiftKey ? 0.1 : 0.01;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        state.splitRatio = Math.max(0, state.splitRatio - step);
+        syncSplitSliderUI();
+        requestRender();
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        state.splitRatio = Math.min(1, state.splitRatio + step);
+        syncSplitSliderUI();
+        requestRender();
+      } else if (e.key === '1') {
+        setMode('slider');
+      } else if (e.key === '2') {
+        setMode('diff');
+      } else if (e.key === '3') {
+        setMode('flicker');
+      } else if (e.key === '4') {
+        setMode('onion');
+      } else if (e.key === '5') {
+        setMode('loupe');
+      } else if (e.key.toLowerCase() === 'x') {
+        el.btnSplitAxis.click();
+      } else if (e.key.toLowerCase() === 's') {
+        swapLeftRight();
+      } else if (e.key.toLowerCase() === 'f' || e.key === '0') {
+        fitToView();
+      } else if (e.key.toLowerCase() === 'z') {
+        setZoom1to1();
+      } else if (e.key.toLowerCase() === 'p') {
+        el.btnPixelated.click();
+      } else if (e.key.toLowerCase() === 'i') {
+        el.btnToggleHud.click();
+      } else if (e.key.toLowerCase() === 'q') {
+        el.btnToggleQueue.click();
+      } else if (e.key === '[') {
+        el.btnPrevPair.click();
+      } else if (e.key === ']') {
+        el.btnNextPair.click();
+      } else if (e.key === '?' || e.key.toLowerCase() === 'h') {
+        el.helpModal.classList.toggle('open');
+      } else if (e.key === '+' || e.key === '=') {
+        el.btnZoomIn.click();
+      } else if (e.key === '-') {
+        el.btnZoomOut.click();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space') {
+        stopPeek();
+      }
+    });
+
+    window.addEventListener('blur', stopPeek);
+
+    // Keep viewport responsive on window resize
+    let lastStageW = 0;
+    let lastStageH = 0;
+    const ro = new ResizeObserver(() => {
+      const { viewW, viewH } = getStageSize();
+      if (lastStageW > 0 && lastStageH > 0) {
+        const wasFit = Math.abs(state.zoom - state.fitZoom) < 0.005;
+        if (wasFit) {
+          fitToView();
+        } else {
+          state.panX += (viewW - lastStageW) / 2;
+          state.panY += (viewH - lastStageH) / 2;
+          requestRender();
+        }
+      }
+      lastStageW = viewW;
+      lastStageH = viewH;
+    });
+    ro.observe(el.stage);
+
+    // ==================== Boot ====================
+    loadDemoPair();
+  })();
+  </script>
+</body>
+</html>

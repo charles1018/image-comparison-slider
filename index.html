@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
   <title>前後對比滑桿工具｜Before / After Image Comparison Slider（離線版）</title>
   <style>
@@ -41,7 +41,6 @@
     html, body {
       width: 100%;
       height: 100%;
-      overflow: hidden;
       background: var(--bg-app);
       color: var(--text-main);
       font-family: var(--font-sans);
@@ -49,6 +48,8 @@
       user-select: none;
       -webkit-user-select: none;
     }
+
+    [hidden] { display: none !important; }
 
     .app-shell {
       display: flex;
@@ -156,13 +157,13 @@
     }
 
     .btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
+      background: #2563eb;
+      border-color: #2563eb;
       color: #fff;
     }
 
     .btn.primary:hover {
-      background: var(--accent-hover);
+      background: #1d4ed8;
       border-color: var(--accent-hover);
     }
 
@@ -170,6 +171,16 @@
       background: var(--bg-active-subtle);
       border-color: var(--accent);
       color: #93c5fd;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn:focus-visible, .seg-btn:focus-visible, input[type="range"]:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
     }
 
     .btn.icon-only {
@@ -187,6 +198,8 @@
 
     .segmented {
       display: inline-flex;
+      flex-wrap: wrap;
+      max-width: 100%;
       background: var(--bg-app);
       padding: 2px;
       border-radius: var(--radius-md);
@@ -271,6 +284,7 @@
 
     .ctrl-group {
       display: inline-flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 6px;
       font-size: 12px;
@@ -400,6 +414,7 @@
       position: relative;
       flex: 1;
       width: 100%;
+      min-height: 300px;
       overflow: hidden;
       touch-action: none;
       background: #121417;
@@ -424,6 +439,48 @@
       width: 100%;
       height: 100%;
     }
+
+    #mainCanvas:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: -3px;
+    }
+
+    .workspace-prompt {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      background: var(--bg-app);
+    }
+
+    .workspace-prompt .primary {
+      min-height: 44px;
+      padding-inline: 18px;
+      font-size: 15px;
+    }
+
+    .workspace-prompt p { color: var(--text-muted); }
+
+    .stage-hint {
+      position: absolute;
+      bottom: 9px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: calc(100% - 24px);
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      background: rgba(15, 18, 24, 0.9);
+      color: #fff;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .stage-hint .btn { pointer-events: auto; }
 
     /* Floating Labels */
     .corner-label {
@@ -768,33 +825,52 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.68);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .modal-backdrop.open {
-      display: flex;
-    }
-
     .modal-card {
       width: 100%;
       max-width: 680px;
       max-height: 86vh;
       overflow-y: auto;
       background: var(--bg-panel);
+      color: var(--text-main);
       border: 1px solid var(--border-strong);
       border-radius: var(--radius-lg);
       box-shadow: var(--shadow-md);
       padding: 20px 24px;
     }
+
+    dialog.modal-card {
+      position: fixed;
+      inset: 0;
+      margin: auto;
+      width: calc(100% - 32px);
+    }
+
+    dialog.modal-card::backdrop { background: rgba(0, 0, 0, 0.68); }
+
+    .import-previews {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .import-previews figure {
+      min-width: 0;
+      padding: 8px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-app);
+    }
+
+    .import-previews img {
+      display: block;
+      width: 100%;
+      height: clamp(80px, 25vh, 200px);
+      margin: 6px 0;
+      object-fit: contain;
+    }
+
+    .import-previews figcaption { overflow-wrap: anywhere; }
+    .import-actions { display: flex; justify-content: flex-end; }
 
     .modal-header {
       display: flex;
@@ -854,7 +930,18 @@
     @media (max-width: 900px) {
       .privacy-badge, .status-hint { display: none; }
       .status-meta { max-width: 48%; }
-      .drop-overlay { grid-template-columns: 1fr; }
+      .drop-overlay { grid-template-columns: 1fr; gap: 6px; padding: 8px; }
+      .drop-zone-card { gap: 4px; padding: 6px; }
+      .drop-zone-icon { display: none; }
+    }
+
+    @media (max-width: 540px) {
+      .topbar, .subbar { padding-inline: 8px; }
+      .corner-label { max-width: calc(50% - 20px); }
+      .corner-label input { min-width: 0; }
+      .queue-tray { flex-wrap: wrap; }
+      .queue-list { min-width: 0; }
+      .shortcut-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -863,6 +950,7 @@
     <!-- Hidden File Inputs -->
     <input type="file" id="fileInputLeft" accept="image/*" hidden>
     <input type="file" id="fileInputRight" accept="image/*" hidden>
+    <input type="file" id="fileInputPair" accept="image/*" multiple hidden>
     <input type="file" id="fileInputBatch" accept="image/*" multiple hidden>
 
     <!-- ==================== Top Toolbar ==================== -->
@@ -874,60 +962,52 @@
           <span class="privacy-badge" data-i18n="privacyBadge" title="Content-Security-Policy 已阻斷所有對外網路連線，照片 100% 留在本機記憶體">🔒 本機離線・絕不上傳</span>
         </div>
 
-        <button class="btn btn-slot-left" id="btnLoadLeft" title="載入左邊圖片 (Before)">
-          <span>📂</span> <span data-i18n="loadLeft">左圖 (Before)</span>
-        </button>
-        <button class="btn icon-only" id="btnSwap" title="對調左右圖片 (快捷鍵 S)">
-          ⇄
-        </button>
-        <button class="btn btn-slot-right" id="btnLoadRight" title="載入右邊圖片 (After)">
-          <span>📂</span> <span data-i18n="loadRight">右圖 (After)</span>
-        </button>
-        <button class="btn" id="btnDemo" title="載入內建離線測試圖（含浮水印、銳利度、色調差異）">
-          <span>✨</span> <span data-i18n="demoBtn">範例圖</span>
-        </button>
+        <button type="button" class="btn primary" id="btnLoadPair" data-i18n="loadPair" hidden>選擇兩張圖片</button>
+        <button type="button" class="btn" id="btnDemo" data-i18n="demoBtn" hidden>試用範例</button>
+        <button type="button" class="btn" id="btnSwap" data-i18n="swapImages" hidden disabled>交換兩張</button>
       </div>
 
-      <!-- Mode Switcher -->
       <div class="topbar-group">
-        <div class="segmented" id="modeSegmented" role="tablist" aria-label="檢視模式">
-          <button class="seg-btn active" data-mode="slider" title="左右或上下拉動分隔線 (快捷鍵 1)">
+        <button type="button" class="btn" id="btnZoomReset" data-i18n="fitView" hidden disabled>顯示全圖</button>
+        <span class="zoom-readout" id="zoomReadout" hidden></span>
+        <button type="button" class="btn" id="btnExport" data-i18n="exportBtn" hidden disabled>下載畫面 PNG</button>
+        <button type="button" class="btn" id="btnAdvanced" data-i18n="advancedTools" aria-controls="advancedTools" aria-expanded="false">進階工具</button>
+        <button type="button" class="btn icon-only" id="btnLang" title="切換繁體中文 / English">EN</button>
+        <button type="button" class="btn icon-only" id="btnHelp" title="快捷鍵與檢查技巧說明 (?)">?</button>
+      </div>
+    </header>
+
+    <div id="advancedTools" hidden>
+      <!-- Mode Switcher -->
+      <div class="subbar">
+        <div class="segmented" id="modeSegmented" role="group" aria-label="檢視模式">
+          <button class="seg-btn active" data-mode="slider" aria-pressed="true" title="左右或上下拉動分隔線 (快捷鍵 1)">
             <span data-i18n="modeSlider">分隔滑桿</span> <span class="kbd-hint">1</span>
           </button>
-          <button class="seg-btn" data-mode="diff" title="計算像素差異並放大倍率，專抓隱藏浮水印與壓縮痕跡 (快捷鍵 2)">
+          <button class="seg-btn" data-mode="diff" aria-pressed="false" title="計算像素差異並放大倍率，專抓隱藏浮水印與壓縮痕跡 (快捷鍵 2)">
             <span data-i18n="modeDiff">差異高亮</span> <span class="kbd-hint">2</span>
           </button>
-          <button class="seg-btn" data-mode="flicker" title="同位置瞬間閃爍切換，人眼對微小色調與銳利度最敏感 (快捷鍵 3)">
+          <button class="seg-btn" data-mode="flicker" aria-pressed="false" title="同位置瞬間閃爍切換，人眼對微小色調與銳利度最敏感 (快捷鍵 3)">
             <span data-i18n="modeFlicker">閃爍切換</span> <span class="kbd-hint">3</span>
           </button>
-          <button class="seg-btn" data-mode="onion" title="半透明疊合兩張圖，檢查位移與對齊度 (快捷鍵 4)">
+          <button class="seg-btn" data-mode="onion" aria-pressed="false" title="半透明疊合兩張圖，檢查位移與對齊度 (快捷鍵 4)">
             <span data-i18n="modeOnion">疊圖透明</span> <span class="kbd-hint">4</span>
           </button>
-          <button class="seg-btn" data-mode="loupe" title="游標變成雙分割高倍放大鏡巡檢細節 (快捷鍵 5)">
+          <button class="seg-btn" data-mode="loupe" aria-pressed="false" title="游標變成雙分割高倍放大鏡巡檢細節 (快捷鍵 5)">
             <span data-i18n="modeLoupe">放大鏡</span> <span class="kbd-hint">5</span>
           </button>
         </div>
+        <div class="topbar-group">
+          <button class="btn btn-slot-left" id="btnLoadLeft" data-i18n="loadLeft">選擇左圖</button>
+          <button class="btn btn-slot-right" id="btnLoadRight" data-i18n="loadRight">選擇右圖</button>
+          <button class="btn icon-only" id="btnZoomOut" title="縮小 (-)">−</button>
+          <button class="btn icon-only" id="btnZoomIn" title="放大 (+)">+</button>
+          <button class="btn" id="btnZoom1to1" title="1:1 原始像素檢視 (快捷鍵 Z)">1:1</button>
+          <button class="btn" id="btnPixelated" title="放大時關閉平滑模糊，顯示銳利像素網格 (快捷鍵 P)">
+            <span data-i18n="pixelGrid">像素網格</span>
+          </button>
+        </div>
       </div>
-
-      <!-- Zoom & Utility -->
-      <div class="topbar-group">
-        <button class="btn icon-only" id="btnZoomOut" title="縮小 (-)">−</button>
-        <button class="btn zoom-readout" id="btnZoomReset" title="點擊適應視窗 (快捷鍵 F / 0)">100%</button>
-        <button class="btn icon-only" id="btnZoomIn" title="放大 (+)">+</button>
-        <button class="btn" id="btnZoom1to1" title="1:1 原始像素檢視 (快捷鍵 Z)">1:1</button>
-        <button class="btn" id="btnPixelated" title="放大時關閉平滑模糊，顯示銳利像素網格 (快捷鍵 P)">
-          <span data-i18n="pixelGrid">像素網格</span>
-        </button>
-
-        <span class="divider-v"></span>
-
-        <button class="btn primary" id="btnExport" title="將目前畫面與分隔線匯出為 PNG 圖片">
-          <span>📷</span> <span data-i18n="exportBtn">匯出 PNG</span>
-        </button>
-        <button class="btn icon-only" id="btnLang" title="切換繁體中文 / English">EN</button>
-        <button class="btn icon-only" id="btnHelp" title="快捷鍵與檢查技巧說明 (?)">?</button>
-      </div>
-    </header>
 
     <!-- ==================== Contextual Subbar ==================== -->
     <div class="subbar">
@@ -953,7 +1033,7 @@
             <option value="rgb" data-i18n="diffRgb">🎨 RGB 原始色差</option>
             <option value="invert" data-i18n="diffInvert">📄 白底黑點 (適合印出/報告)</option>
           </select>
-          <span class="diff-stat-badge" id="diffStatsBadge" title="兩張圖之間的像素差異統計">ΔMax: 0 · 差異像素: 0%</span>
+          <span class="diff-stat-badge" id="diffStatsBadge" role="status"></span>
         </div>
 
         <!-- Flicker Mode Controls -->
@@ -1006,8 +1086,8 @@
         <div class="ctrl-group">
           <label for="selAlign" data-i18n="alignLabel">對齊</label>
           <select class="select-sm" id="selAlign" title="當兩張圖解析度不同時的對齊方式">
+            <option value="contain" data-i18n="alignContain" selected>等比置中不變形</option>
             <option value="stretch" data-i18n="alignStretch">同框貼齊 (縮圖比對)</option>
-            <option value="contain" data-i18n="alignContain">等比置中不變形</option>
             <option value="actual" data-i18n="alignActual">原始像素 1:1</option>
           </select>
         </div>
@@ -1028,16 +1108,23 @@
           <button class="bg-swatch checker" data-bg="checker" title="透明棋盤格"></button>
         </div>
 
-        <button class="btn active" id="btnToggleHud" title="顯示/隱藏游標像素 RGB 檢色器 (快捷鍵 I)">RGB</button>
-        <button class="btn" id="btnToggleQueue" title="展開/收合多組圖片批次對比佇列 (快捷鍵 Q)">
+        <button class="btn" id="btnToggleHud" aria-pressed="false" title="顯示/隱藏游標像素 RGB 檢色器 (快捷鍵 I)">RGB</button>
+        <button class="btn" id="btnToggleQueue" aria-controls="queueTray" aria-expanded="false" title="展開/收合多組圖片批次對比佇列 (快捷鍵 Q)">
           <span data-i18n="queueBtn">多組佇列</span> <span class="val-pill" id="queueCountPill" style="min-width:22px;padding:0 5px;">1</span>
         </button>
       </div>
     </div>
+    </div>
 
     <!-- ==================== Main Canvas Stage ==================== -->
     <main class="stage bg-dark" id="stage">
-      <canvas id="mainCanvas"></canvas>
+      <canvas id="mainCanvas" tabindex="0" aria-label="圖片比較區" aria-describedby="stageHintText"></canvas>
+
+      <div class="workspace-prompt" id="workspacePrompt">
+        <button type="button" class="btn primary" id="btnStartPair" data-i18n="loadPair">選擇兩張圖片</button>
+        <p data-i18n="dropHere">也可以把圖片拖到這裡</p>
+        <button type="button" class="btn" id="btnStartDemo" data-i18n="demoBtn">試用範例</button>
+      </div>
 
       <!-- Editable Before / After Labels -->
       <div class="corner-label left" id="cornerLeft" title="點擊文字可自訂左圖標籤（匯出 PNG 時會一併保留）">
@@ -1053,11 +1140,16 @@
       <div class="peek-banner" id="peekBanner">👁 全圖檢視中</div>
 
       <!-- Pixel RGB & Delta Inspector HUD -->
-      <div class="inspector-hud" id="inspectorHud">
+      <div class="inspector-hud hidden" id="inspectorHud">
         <span id="hudCoord">X: —, Y: —</span>
         <span><span class="swatch-dot" id="hudSwatchL"></span>L: <span id="hudRgbL">—</span></span>
         <span><span class="swatch-dot" id="hudSwatchR"></span>R: <span id="hudRgbR">—</span></span>
         <span class="delta-chip" id="hudDelta">ΔRGB: —</span>
+      </div>
+
+      <div class="stage-hint" id="stageHint" hidden>
+        <span id="stageHintText" aria-live="polite"></span>
+        <button type="button" class="btn" id="btnCompletePair" data-i18n="chooseSecond" hidden>選擇第二張圖片</button>
       </div>
 
       <!-- Interactive Zoom Minimap -->
@@ -1074,8 +1166,8 @@
         </div>
         <div class="drop-zone-card zone-both" data-drop="auto">
           <div class="drop-zone-icon">⚡</div>
-          <div class="drop-zone-title" data-i18n="dropAutoTitle">一次拖入 2 張以上自動配對</div>
-          <div class="drop-zone-desc" data-i18n="dropAutoDesc">2 張直接設為左/右圖；4 張以上自動依檔名兩兩配對加入佇列</div>
+          <div class="drop-zone-title" data-i18n="dropAutoTitle">拖入兩張圖片</div>
+          <div class="drop-zone-desc" data-i18n="dropAutoDesc">兩張可確認前後順序，三張以上依檔名加入佇列</div>
         </div>
         <div class="drop-zone-card zone-right" data-drop="right">
           <div class="drop-zone-icon">🟩</div>
@@ -1102,8 +1194,8 @@
         <span class="dot-left"></span>
         <span id="metaLeftText">左圖：尚未載入</span>
       </div>
-      <div class="status-hint" id="statusHint" data-i18n="statusHint">
-        拖曳分隔線左右比對 · 滾輪縮放細節 · 拖放檔案或 Ctrl+V 貼上圖片 · 按住空白鍵瞬間切換全圖
+      <div class="status-hint" id="statusHint" data-i18n="statusHint" hidden>
+        滾輪縮放 · 可拖放或貼上圖片
       </div>
       <div class="status-meta" id="metaRight" style="justify-content:flex-end;">
         <span class="dot-right"></span>
@@ -1113,19 +1205,39 @@
   </div>
 
   <!-- Toast Notification -->
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <dialog class="modal-card" id="importDialog" aria-labelledby="importTitle">
+    <div class="modal-header"><h2 id="importTitle" data-i18n="confirmOrder">確認圖片順序</h2></div>
+    <div class="import-previews">
+      <figure>
+        <strong data-i18n="beforeLabel">原圖</strong>
+        <img id="importLeftImage" alt="">
+        <figcaption id="importLeftName"></figcaption>
+      </figure>
+      <figure>
+        <strong data-i18n="afterLabel">對比圖</strong>
+        <img id="importRightImage" alt="">
+        <figcaption id="importRightName"></figcaption>
+      </figure>
+    </div>
+    <form method="dialog" class="ctrl-group import-actions">
+      <button type="button" class="btn" id="btnSwapImport" data-i18n="swapImages">交換兩張</button>
+      <button class="btn" value="cancel" data-i18n="cancelImport">取消</button>
+      <button class="btn primary" value="confirm" data-i18n="startCompare" autofocus>開始比較</button>
+    </form>
+  </dialog>
 
   <!-- Help & Keyboard Shortcuts Modal -->
-  <div class="modal-backdrop" id="helpModal">
-    <div class="modal-card">
+  <dialog class="modal-card" id="helpModal" aria-labelledby="helpTitle">
       <div class="modal-header">
-        <h2 data-i18n="helpTitle">⌨️ 快捷鍵與細微差異檢查指南</h2>
-        <button class="btn icon-only" id="btnCloseHelp">✕</button>
+        <h2 id="helpTitle" data-i18n="helpTitle">⌨️ 快捷鍵與細微差異檢查指南</h2>
+        <button class="btn icon-only" id="btnCloseHelp" aria-label="關閉說明" autofocus>✕</button>
       </div>
 
       <div class="shortcut-grid">
         <div class="shortcut-row"><span>微調分隔線 1% / 10%</span><span><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd> / <kbd class="kbd">Shift</kbd>+方向鍵</span></div>
-        <div class="shortcut-row"><span>長按瞬間切換全圖 A / B</span><span><kbd class="kbd">Space 空白鍵</kbd></span></div>
+        <div class="shortcut-row"><span>比較區取得焦點時，按住切換全圖</span><span><kbd class="kbd">Space 空白鍵</kbd></span></div>
         <div class="shortcut-row"><span>切換 5 種檢視模式</span><span><kbd class="kbd">1</kbd> ~ <kbd class="kbd">5</kbd></span></div>
         <div class="shortcut-row"><span>切換左右 / 上下分割方向</span><span><kbd class="kbd">X</kbd></span></div>
         <div class="shortcut-row"><span>對調左右圖片 (Swap)</span><span><kbd class="kbd">S</kbd></span></div>
@@ -1143,8 +1255,7 @@
         <p>3. <strong>微幅色調 / 色溫 / 對比變化</strong>：按住 <strong>空白鍵 (Space)</strong> 或使用 <strong>「3 閃爍切換」</strong>，人眼視覺暫留對同位置閃爍的色偏敏感度遠高於並排檢視。</p>
         <p>4. <strong>跨平台離線保證</strong>：本檔案採用單一 HTML 零外部相依設計，在 Windows、macOS、Ubuntu、Debian 直接雙擊開啟即可離線運作，照片絕不離開本機記憶體。</p>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <script>
   (function () {
@@ -1155,16 +1266,42 @@
       zh: {
         appTitle: '前後對比滑桿',
         privacyBadge: '🔒 本機離線・絕不上傳',
-        loadLeft: '左圖 (Before)',
-        loadRight: '右圖 (After)',
-        demoBtn: '範例圖',
+        loadPair: '選擇兩張圖片',
+        loadLeft: '選擇左圖',
+        loadRight: '選擇右圖',
+        demoBtn: '試用範例',
+        returnToImages: '返回我的圖片',
+        swapImages: '交換兩張',
+        fitView: '顯示全圖',
+        advancedTools: '進階工具',
+        dropHere: '也可以把圖片拖到這裡',
+        chooseSecond: '選擇第二張圖片',
+        firstImageReady: '已載入第一張',
+        dragDivider: '拖動中間分隔線來比較',
+        compareCanvas: '圖片比較區',
+        confirmOrder: '確認圖片順序',
+        beforeLabel: '原圖',
+        afterLabel: '對比圖',
+        cancelImport: '取消',
+        startCompare: '開始比較',
+        loadingImages: '正在載入圖片…',
+        chooseUpToTwo: '請選擇兩張圖片。更多圖片可用進階工具的批次匯入。',
+        invalidImage: '請選擇可開啟的圖片檔',
+        decodeFailed: '無法開啟圖片',
+        needTwoImages: '請先載入兩張圖片',
+        diffAnalyzing: '正在分析差異…',
+        diffUpdating: '正在更新差異圖…',
+        diffFailed: '無法產生差異圖。請試試較小的圖片。',
+        demoTitle: '範例圖',
+        demoBefore: '原始範例',
+        demoAfter: '處理後範例',
         modeSlider: '分隔滑桿',
         modeDiff: '差異高亮',
         modeFlicker: '閃爍切換',
         modeOnion: '疊圖透明',
         modeLoupe: '放大鏡',
         pixelGrid: '像素網格',
-        exportBtn: '匯出 PNG',
+        exportBtn: '下載畫面 PNG',
         splitPosLabel: '分隔位置',
         centerBtn: '置中',
         diffGainLabel: '差異放大 (抓浮水印)',
@@ -1190,14 +1327,14 @@
         queueBtn: '多組佇列',
         dropLeftTitle: '放開載入至「左圖 (Before)」',
         dropLeftDesc: '分隔線左邊（往右拉時多露出的那張）',
-        dropAutoTitle: '一次拖入 2 張以上自動配對',
-        dropAutoDesc: '2 張直接設為左/右圖；多張自動依檔名兩兩配對加入佇列',
+        dropAutoTitle: '拖入兩張圖片',
+        dropAutoDesc: '兩張可確認前後順序，三張以上依檔名加入佇列',
         dropRightTitle: '放開載入至「右圖 (After)」',
         dropRightDesc: '分隔線右邊（往左拉時多露出的那張）',
         addPairBtn: '＋ 新增空白組',
         batchImportBtn: '📂 批次配對匯入',
         removePairBtn: '🗑 移除此組',
-        statusHint: '拖曳分隔線左右比對 · 滾輪縮放細節 · 拖放檔案或 Ctrl+V 貼上圖片 · 按住空白鍵瞬間切換全圖',
+        statusHint: '滾輪縮放 · 可拖放或貼上圖片',
         helpTitle: '⌨️ 快捷鍵與細微差異檢查指南',
         axisVertical: '┃ 左右拉動',
         axisHorizontal: '━ 上下拉動',
@@ -1211,16 +1348,42 @@
       en: {
         appTitle: 'Before / After Slider',
         privacyBadge: '🔒 100% Offline · Local Only',
-        loadLeft: 'Left (Before)',
-        loadRight: 'Right (After)',
-        demoBtn: 'Demo',
+        loadPair: 'Choose two images',
+        loadLeft: 'Choose left image',
+        loadRight: 'Choose right image',
+        demoBtn: 'Try demo',
+        returnToImages: 'Back to my images',
+        swapImages: 'Swap images',
+        fitView: 'Fit to view',
+        advancedTools: 'Advanced tools',
+        dropHere: 'You can also drop images here',
+        chooseSecond: 'Choose second image',
+        firstImageReady: 'First image loaded',
+        dragDivider: 'Drag the divider to compare',
+        compareCanvas: 'Image comparison area',
+        confirmOrder: 'Confirm image order',
+        beforeLabel: 'Before',
+        afterLabel: 'After',
+        cancelImport: 'Cancel',
+        startCompare: 'Start comparing',
+        loadingImages: 'Loading images…',
+        chooseUpToTwo: 'Choose two images. Use batch import in Advanced tools to add more.',
+        invalidImage: 'Choose a supported image file',
+        decodeFailed: 'Could not open image',
+        needTwoImages: 'Load two images first',
+        diffAnalyzing: 'Analyzing differences…',
+        diffUpdating: 'Updating the difference map…',
+        diffFailed: 'Could not create a difference map. Try smaller images.',
+        demoTitle: 'Demo images',
+        demoBefore: 'Original demo',
+        demoAfter: 'Edited demo',
         modeSlider: 'Slider',
         modeDiff: 'Diff Highlight',
         modeFlicker: 'Flicker',
         modeOnion: 'Onion Skin',
         modeLoupe: 'Loupe',
         pixelGrid: 'Pixel Grid',
-        exportBtn: 'Export PNG',
+        exportBtn: 'Download view PNG',
         splitPosLabel: 'Split Pos',
         centerBtn: 'Center',
         diffGainLabel: 'Diff Gain (Watermark)',
@@ -1246,14 +1409,14 @@
         queueBtn: 'Batch Queue',
         dropLeftTitle: 'Drop to Load "Left (Before)"',
         dropLeftDesc: 'Shown on left side (drag slider right to reveal more)',
-        dropAutoTitle: 'Drop 2+ Images to Auto-Pair',
-        dropAutoDesc: '2 files fill Left/Right; 3+ files auto-pair into batch queue',
+        dropAutoTitle: 'Drop two images',
+        dropAutoDesc: 'Confirm the order for two images. Three or more are paired by name.',
         dropRightTitle: 'Drop to Load "Right (After)"',
         dropRightDesc: 'Shown on right side (drag slider left to reveal more)',
         addPairBtn: '+ Empty Pair',
         batchImportBtn: '📂 Batch Pair Import',
         removePairBtn: '🗑 Remove Pair',
-        statusHint: 'Drag divider to compare · Scroll to zoom · Drop files or Ctrl+V to paste · Hold Space to blink',
+        statusHint: 'Scroll to zoom · You can drop or paste images',
         helpTitle: '⌨️ Shortcuts & Inspection Guide',
         axisVertical: '┃ Left / Right',
         axisHorizontal: '━ Top / Bottom',
@@ -1279,14 +1442,12 @@
       panX: 0,
       panY: 0,
       pixelated: false,
-      alignMode: 'stretch',    // 'stretch' | 'contain' | 'actual'
+      alignMode: 'contain',    // 'stretch' | 'contain' | 'actual'
       bgStyle: 'dark',         // 'dark' | 'black' | 'white' | 'checker'
 
       // Diff settings
       diffGain: 8,
       diffStyle: 'heatmap',    // 'heatmap' | 'rgb' | 'invert'
-      diffDirty: true,
-      diffStats: { maxDelta: 0, diffPercent: '0.00' },
 
       // Flicker & Peek settings
       flickerSide: 'left',     // 'left' | 'right'
@@ -1316,20 +1477,40 @@
       dragStartPanY: 0,
 
       // UI Toggles & Paste
-      showHud: true,
+      showHud: false,
+      showAdvanced: false,
       showQueue: false,
       pasteTarget: 'auto',
-      nextAutoPaste: 'left',
+      importing: false,
 
-      // Pairs Queue: [{ id, title, left: imgEntry|null, right: imgEntry|null, labelLeft, labelRight }]
+      // User and demo pairs share the queue. Null labels follow the selected language.
       pairs: [],
-      activePairIndex: 0
+      activePairIndex: 0,
+      lastUserPair: null
     };
 
     // ==================== DOM Elements ====================
     const el = {
       stage: document.getElementById('stage'),
       canvas: document.getElementById('mainCanvas'),
+      workspacePrompt: document.getElementById('workspacePrompt'),
+      statusHint: document.getElementById('statusHint'),
+      stageHint: document.getElementById('stageHint'),
+      stageHintText: document.getElementById('stageHintText'),
+      btnStartPair: document.getElementById('btnStartPair'),
+      btnStartDemo: document.getElementById('btnStartDemo'),
+      btnLoadPair: document.getElementById('btnLoadPair'),
+      btnCompletePair: document.getElementById('btnCompletePair'),
+      advancedTools: document.getElementById('advancedTools'),
+      btnAdvanced: document.getElementById('btnAdvanced'),
+      zoomReadout: document.getElementById('zoomReadout'),
+      importDialog: document.getElementById('importDialog'),
+      importLeftImage: document.getElementById('importLeftImage'),
+      importRightImage: document.getElementById('importRightImage'),
+      importLeftName: document.getElementById('importLeftName'),
+      importRightName: document.getElementById('importRightName'),
+      btnSwapImport: document.getElementById('btnSwapImport'),
+      fileInputPair: document.getElementById('fileInputPair'),
       minimapWrap: document.getElementById('minimapWrap'),
       minimapCanvas: document.getElementById('minimapCanvas'),
       cornerLeft: document.getElementById('cornerLeft'),
@@ -1419,11 +1600,12 @@
 
     // Offscreen caches
     const diffCanvas = document.createElement('canvas');
-    const diffCtx = diffCanvas.getContext('2d', { willReadFrequently: true });
-    const diffWorkA = document.createElement('canvas');
-    const diffWorkCtxA = diffWorkA.getContext('2d', { willReadFrequently: true });
-    const diffWorkB = document.createElement('canvas');
-    const diffWorkCtxB = diffWorkB.getContext('2d', { willReadFrequently: true });
+    const diffCtx = diffCanvas.getContext('2d');
+    const diffWorkCanvas = document.createElement('canvas');
+    const diffWorkCtx = diffWorkCanvas.getContext('2d', { willReadFrequently: true });
+    const littleEndian = new Uint8Array(Uint32Array.of(1).buffer)[0] === 1;
+    let diffSource = null;
+    let diffPaint = null;
 
     // 1x1 pixel probe canvas (zero memory overhead for exact pixel RGB inspection)
     const probeCanvas = document.createElement('canvas');
@@ -1439,10 +1621,16 @@
     }
 
     function showToast(msg) {
+      clearTimeout(toastTimer);
       el.toast.textContent = msg;
       el.toast.classList.add('show');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2200);
+      toastTimer = setTimeout(clearToast, 2200);
+    }
+
+    function clearToast() {
+      clearTimeout(toastTimer);
+      el.toast.classList.remove('show');
+      el.toast.textContent = '';
     }
 
     function formatBytes(bytes) {
@@ -1573,119 +1761,186 @@
     }
 
     function updateZoomUI() {
-      el.btnZoomReset.textContent = Math.round(state.zoom * 100) + '%';
+      el.zoomReadout.textContent = Math.round(state.zoom * 100) + '%';
       el.btnPixelated.classList.toggle('active', state.pixelated);
     }
 
     // ==================== Difference Heatmap Engine ====================
-    function ensureDiffCanvas() {
-      if (!state.diffDirty) return;
-      const { left, right } = getImages();
-      const { worldW, worldH, rectL, rectR } = getDrawRects();
+    function invalidateDiff() {
+      diffSource = null;
+      diffPaint = null;
+      diffCanvas.width = diffCanvas.height = 1;
+      diffWorkCanvas.width = diffWorkCanvas.height = 1;
+    }
 
-      if (!left || !right || !rectL || !rectR) {
-        diffCanvas.width = 1;
-        diffCanvas.height = 1;
-        state.diffStats = { maxDelta: 0, diffPercent: '0.00' };
-        el.diffStatsBadge.textContent = 'ΔMax: 0 · 差異像素: 0%';
-        state.diffDirty = false;
-        return;
+    function updateDiffStatus() {
+      if (!diffSource) {
+        const { left, right } = getImages();
+        el.diffStatsBadge.textContent = t(left && right ? 'diffAnalyzing' : 'needTwoImages');
+      } else if (diffSource.failed || diffPaint?.failed) {
+        el.diffStatsBadge.textContent = t('diffFailed');
+      } else if (!diffSource.ready) {
+        el.diffStatsBadge.textContent = t('diffAnalyzing');
+      } else if (!diffPaint?.ready) {
+        el.diffStatsBadge.textContent = t('diffUpdating');
+      } else {
+        const { maxDelta, changedCount, width, height, scale } = diffSource;
+        const percent = (changedCount / (width * height) * 100).toFixed(2);
+        const sampled = scale < 1 ? ` · ${width}×${height}` : '';
+        el.diffStatsBadge.textContent = state.lang === 'zh'
+          ? `ΔMax: ${maxDelta} · 差異像素: ${percent}%${sampled}`
+          : `ΔMax: ${maxDelta} · Changed: ${percent}%${sampled}`;
       }
+      syncExportState();
+    }
 
-      // Cap computation buffer at ~12MP for instant responsiveness on huge RAW photos
-      const maxPixels = 4000 * 3000;
-      const scale = (worldW * worldH > maxPixels)
-        ? Math.sqrt(maxPixels / (worldW * worldH))
-        : 1;
-
-      const bw = Math.max(1, Math.round(worldW * scale));
-      const bh = Math.max(1, Math.round(worldH * scale));
-
-      diffCanvas.width = bw;
-      diffCanvas.height = bh;
-      diffWorkA.width = bw;
-      diffWorkA.height = bh;
-      diffWorkB.width = bw;
-      diffWorkB.height = bh;
-
-      diffWorkCtxA.clearRect(0, 0, bw, bh);
-      diffWorkCtxB.clearRect(0, 0, bw, bh);
-      diffWorkCtxA.imageSmoothingEnabled = true;
-      diffWorkCtxB.imageSmoothingEnabled = true;
-
-      diffWorkCtxA.drawImage(left.img, rectL.x * scale, rectL.y * scale, rectL.w * scale, rectL.h * scale);
-      diffWorkCtxB.drawImage(right.img, rectR.x * scale, rectR.y * scale, rectR.w * scale, rectR.h * scale);
-
-      const dataA = diffWorkCtxA.getImageData(0, 0, bw, bh).data;
-      const dataB = diffWorkCtxB.getImageData(0, 0, bw, bh).data;
-      const outImg = diffCtx.createImageData(bw, bh);
-      const out = outImg.data;
-
-      const gain = state.diffGain;
-      const style = state.diffStyle;
-      let maxDelta = 0;
-      let changedCount = 0;
-      const totalPixels = bw * bh;
-
-      for (let i = 0; i < dataA.length; i += 4) {
-        const dr = Math.abs(dataA[i] - dataB[i]);
-        const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
-        const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
-        const da = Math.abs(dataA[i + 3] - dataB[i + 3]);
-
-        const dMax = Math.max(dr, dg, db, da);
-        if (dMax > maxDelta) maxDelta = dMax;
-        if (dMax > 0) changedCount++;
-
-        if (style === 'rgb') {
-          out[i] = Math.min(255, dr * gain);
-          out[i + 1] = Math.min(255, dg * gain);
-          out[i + 2] = Math.min(255, db * gain);
-          out[i + 3] = 255;
-        } else if (style === 'invert') {
-          const v = Math.min(255, Math.round(((dr + dg + db) / 3) * gain));
-          out[i] = 255 - v;
-          out[i + 1] = 255 - v;
-          out[i + 2] = 255 - v;
-          out[i + 3] = 255;
-        } else {
-          // Heatmap: dim original luminance when identical, blue -> cyan -> red -> yellow when different
-          const mag = Math.min(255, Math.round(((dr + dg + db + da) / 3) * gain));
-          if (mag === 0) {
-            const lum = Math.round((dataA[i] * 0.299 + dataA[i + 1] * 0.587 + dataA[i + 2] * 0.114) * 0.16);
-            out[i] = lum;
-            out[i + 1] = lum;
-            out[i + 2] = lum + 6;
-            out[i + 3] = 255;
-          } else if (mag < 85) {
-            const k = mag / 85;
-            out[i] = 0;
-            out[i + 1] = Math.round(180 * k);
-            out[i + 2] = Math.round(120 + 135 * k);
-            out[i + 3] = 255;
-          } else if (mag < 170) {
-            const k = (mag - 85) / 85;
-            out[i] = Math.round(255 * k);
-            out[i + 1] = Math.round(180 * (1 - k * 0.6));
-            out[i + 2] = Math.round(255 * (1 - k));
-            out[i + 3] = 255;
+    // Process small strips between browser tasks so controls and progress stay responsive.
+    function runDiffSlices(job, isCurrent, height, processStrip, finish) {
+      let y = 0;
+      function step() {
+        if (!isCurrent()) return;
+        const deadline = performance.now() + 8;
+        try {
+          do {
+            const rows = Math.min(64, height - y);
+            processStrip(y, rows);
+            y += rows;
+          } while (y < height && performance.now() < deadline);
+          if (y < height) {
+            setTimeout(step, 0);
           } else {
-            const k = (mag - 170) / 85;
-            out[i] = 255;
-            out[i + 1] = Math.round(72 + 183 * k);
-            out[i + 2] = Math.round(120 * k);
-            out[i + 3] = 255;
+            finish();
           }
+        } catch {
+          job.failed = true;
+          updateDiffStatus();
         }
       }
+      setTimeout(step, 0);
+    }
 
-      diffCtx.putImageData(outImg, 0, 0);
-      const pct = ((changedCount / totalPixels) * 100).toFixed(2);
-      state.diffStats = { maxDelta, diffPercent: pct };
-      el.diffStatsBadge.textContent = state.lang === 'zh'
-        ? `ΔMax: ${maxDelta} · 差異像素: ${pct}%`
-        : `ΔMax: ${maxDelta} · Changed: ${pct}%`;
-      state.diffDirty = false;
+    function startDiffAnalysis(left, right, rectL, rectR, worldW, worldH) {
+      const scale = Math.min(1, Math.sqrt(12000000 / (worldW * worldH)), 8192 / Math.max(worldW, worldH));
+      const width = Math.max(1, Math.round(worldW * scale));
+      const height = Math.max(1, Math.round(worldH * scale));
+      const source = { width, height, scale, maxDelta: 0, changedCount: 0 };
+      diffSource = source;
+      updateDiffStatus();
+
+      function readStrip(entry, rect, y, rows) {
+        diffWorkCtx.clearRect(0, 0, width, rows);
+        diffWorkCtx.drawImage(entry.img, rect.x * scale, rect.y * scale - y, rect.w * scale, rect.h * scale);
+        return diffWorkCtx.getImageData(0, 0, width, rows).data;
+      }
+
+      runDiffSlices(source, () => diffSource === source, height, (y, rows) => {
+        if (y === 0) {
+          source.deltas = new Uint8Array(width * height * 4);
+          source.dimLuminance = new Uint8Array(width * height);
+          diffWorkCanvas.width = width;
+          diffWorkCanvas.height = Math.min(64, height);
+        }
+        const a = readStrip(left, rectL, y, rows);
+        const b = readStrip(right, rectR, y, rows);
+        let pixel = y * width;
+        for (let i = 0; i < a.length; i += 4, pixel++) {
+          const dr = Math.abs(a[i] - b[i]);
+          const dg = Math.abs(a[i + 1] - b[i + 1]);
+          const db = Math.abs(a[i + 2] - b[i + 2]);
+          const da = Math.abs(a[i + 3] - b[i + 3]);
+          const index = pixel * 4;
+          source.deltas[index] = dr;
+          source.deltas[index + 1] = dg;
+          source.deltas[index + 2] = db;
+          source.deltas[index + 3] = da;
+          if (dr + dg + db + da < 2) {
+            source.dimLuminance[pixel] = Math.round((a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114) * 0.16);
+          }
+          const max = Math.max(dr, dg, db, da);
+          if (max > source.maxDelta) source.maxDelta = max;
+          if (max > 0) source.changedCount++;
+        }
+      }, () => {
+        diffWorkCanvas.width = diffWorkCanvas.height = 1;
+        source.ready = true;
+        requestRender();
+      });
+    }
+
+    function packColor(r, g, b) {
+      return littleEndian ? (255 << 24) | (b << 16) | (g << 8) | r
+        : (r << 24) | (g << 16) | (b << 8) | 255;
+    }
+
+    function getDiffPalette(style, gain) {
+      const palette = new Uint32Array(1021);
+      for (let sum = 0; sum < palette.length; sum++) {
+        const magnitude = Math.min(255, Math.round(sum * gain / 3));
+        if (style === 'invert') {
+          const shade = 255 - magnitude;
+          palette[sum] = packColor(shade, shade, shade);
+        } else if (magnitude === 0) {
+          palette[sum] = 0; // Same color as the dimmed source, filled per pixel.
+        } else if (magnitude < 85) {
+          const k = magnitude / 85;
+          palette[sum] = packColor(0, Math.round(180 * k), Math.round(120 + 135 * k));
+        } else if (magnitude < 170) {
+          const k = (magnitude - 85) / 85;
+          palette[sum] = packColor(Math.round(255 * k), Math.round(180 * (1 - k * 0.6)), Math.round(255 * (1 - k)));
+        } else {
+          const k = (magnitude - 170) / 85;
+          palette[sum] = packColor(255, Math.round(72 + 183 * k), Math.round(120 * k));
+        }
+      }
+      return palette;
+    }
+
+    function startDiffPaint(source) {
+      const { width, height, deltas, dimLuminance } = source;
+      const { diffGain: gain, diffStyle: style } = state;
+      const paint = { gain, style };
+      diffPaint = paint;
+      updateDiffStatus();
+      const palette = style === 'rgb' ? null : getDiffPalette(style, gain);
+      const amplified = style === 'rgb'
+        ? Uint8Array.from({ length: 256 }, (_, channel) => Math.min(255, channel * gain))
+        : null;
+
+      runDiffSlices(paint, () => diffPaint === paint && diffSource === source, height, (y, rows) => {
+        source.output ??= diffCtx.createImageData(width, height);
+        const pixels = new Uint32Array(source.output.data.buffer);
+        const end = (y + rows) * width;
+        for (let pixel = y * width; pixel < end; pixel++) {
+          const i = pixel * 4;
+          if (amplified) {
+            pixels[pixel] = packColor(amplified[deltas[i]], amplified[deltas[i + 1]], amplified[deltas[i + 2]]);
+          } else {
+            const sum = deltas[i] + deltas[i + 1] + deltas[i + 2] + (style === 'heatmap' ? deltas[i + 3] : 0);
+            const shade = dimLuminance[pixel];
+            pixels[pixel] = palette[sum] || packColor(shade, shade, shade + 6);
+          }
+        }
+      }, () => {
+        if (diffCanvas.width !== width || diffCanvas.height !== height) {
+          diffCanvas.width = width;
+          diffCanvas.height = height;
+        }
+        diffCtx.putImageData(source.output, 0, 0);
+        source.hasDrawn = true;
+        paint.ready = true;
+        updateDiffStatus();
+        requestRender();
+      });
+    }
+
+    function ensureDiffCanvas(left, right, rectL, rectR, worldW, worldH) {
+      if (!left || !right) return;
+      if (!diffSource) {
+        startDiffAnalysis(left, right, rectL, rectR, worldW, worldH);
+      } else if (diffSource.ready &&
+          (diffPaint?.gain !== state.diffGain || diffPaint?.style !== state.diffStyle)) {
+        startDiffPaint(diffSource);
+      }
     }
 
     // ==================== Main Canvas Rendering Engine ====================
@@ -1912,6 +2167,14 @@
       const { worldW, worldH, rectL, rectR } = getDrawRects();
       const viewTransform = { zoom: state.zoom, panX: state.panX, panY: state.panY };
 
+      if (!left || !right) {
+        drawSingleWorldImage(ctx, left || right, rectL || rectR, viewTransform);
+        drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
+        renderMinimap(viewW, viewH, worldW, worldH, left, right, rectL, rectR);
+        updateCornerLabelsVisibility();
+        return;
+      }
+
       // Subtle frame outline around world image bounds
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
@@ -1988,8 +2251,8 @@
         drawPixelGridOverlay(ctx, worldW, worldH, viewW, viewH, dpr);
         drawSliderHandle(ctx, viewW, viewH);
       } else if (state.mode === 'diff') {
-        ensureDiffCanvas();
-        if (diffCanvas.width > 1) {
+        ensureDiffCanvas(left, right, rectL, rectR, worldW, worldH);
+        if (diffSource?.hasDrawn) {
           ctx.save();
           ctx.imageSmoothingEnabled = !state.pixelated;
           ctx.drawImage(
@@ -2180,6 +2443,7 @@
     let lastPinchDist = 0;
 
     el.canvas.addEventListener('pointerdown', (e) => {
+      el.canvas.focus({ preventScroll: true });
       el.canvas.setPointerCapture(e.pointerId);
       const rect = el.canvas.getBoundingClientRect();
       const sx = e.clientX - rect.left;
@@ -2206,10 +2470,11 @@
       }
 
       const zoomedIn = state.zoom > state.fitZoom * 1.05;
-      if (state.mode === 'slider' && (isNearDivider(sx, sy) || !zoomedIn)) {
+      const { left, right } = getImages();
+      if (left && right && state.mode === 'slider' && (isNearDivider(sx, sy) || !zoomedIn)) {
         state.dragMode = 'divider';
         setSplitFromPointer(sx, sy);
-      } else if (state.mode === 'flicker' && !zoomedIn) {
+      } else if (left && right && state.mode === 'flicker' && !zoomedIn) {
         toggleFlickerSide();
       } else {
         state.dragMode = 'pan';
@@ -2320,7 +2585,9 @@
     function setMode(newMode) {
       state.mode = newMode;
       el.modeSegmented.querySelectorAll('.seg-btn').forEach((btn) => {
-        btn.classList.toggle('active', btn.dataset.mode === newMode);
+        const active = btn.dataset.mode === newMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
       });
       el.panelSlider.style.display = newMode === 'slider' ? 'inline-flex' : 'none';
       el.panelDiff.style.display = newMode === 'diff' ? 'inline-flex' : 'none';
@@ -2334,6 +2601,8 @@
         el.chkAutoFlicker.checked = false;
       }
       updateStageCursor();
+      updateWorkspaceUI();
+      updateDiffStatus();
       requestRender();
     }
 
@@ -2381,13 +2650,13 @@
     el.rangeDiffGain.addEventListener('input', () => {
       state.diffGain = Number(el.rangeDiffGain.value);
       el.valDiffGain.textContent = state.diffGain + 'x';
-      state.diffDirty = true;
+      syncExportState();
       requestRender();
     });
 
     el.selDiffStyle.addEventListener('change', () => {
       state.diffStyle = el.selDiffStyle.value;
-      state.diffDirty = true;
+      syncExportState();
       requestRender();
     });
 
@@ -2436,7 +2705,8 @@
 
     el.selAlign.addEventListener('change', () => {
       state.alignMode = el.selAlign.value;
-      state.diffDirty = true;
+      invalidateDiff();
+      updateDiffStatus();
       fitToView();
     });
 
@@ -2456,7 +2726,7 @@
 
     // Hold-to-Compare button
     function startPeek() {
-      if (state.isPeeking) return;
+      if (state.isPeeking || el.btnHoldCompare.disabled) return;
       state.isPeeking = true;
       if (state.mode === 'flicker') {
         state.peekSide = state.flickerSide === 'left' ? 'right' : 'left';
@@ -2480,6 +2750,15 @@
     el.btnHoldCompare.addEventListener('pointerdown', startPeek);
     el.btnHoldCompare.addEventListener('pointerup', stopPeek);
     el.btnHoldCompare.addEventListener('pointerleave', stopPeek);
+    el.btnHoldCompare.addEventListener('pointercancel', stopPeek);
+    el.btnHoldCompare.addEventListener('blur', stopPeek);
+    el.btnHoldCompare.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' && e.key !== 'Enter') return;
+      e.preventDefault();
+      if (!e.repeat) startPeek();
+    });
+
+    el.canvas.addEventListener('blur', stopPeek);
 
     // ==================== Pixel RGB & Delta Inspector ====================
     function sampleImagePixel(imgEntry, rect, wx, wy) {
@@ -2560,6 +2839,7 @@
       state.showHud = !state.showHud;
       el.btnToggleHud.classList.toggle('active', state.showHud);
       el.inspectorHud.classList.toggle('hidden', !state.showHud);
+      el.btnToggleHud.setAttribute('aria-pressed', String(state.showHud));
     });
 
     // ==================== Image Loading & Pair Queue Management ====================
@@ -2571,32 +2851,27 @@
       }
     }
 
-    function createEmptyPair(customTitle) {
-      return {
-        id: pairIdSeq++,
-        title: customTitle || '',
-        left: null,
-        right: null,
-        labelLeft: state.lang === 'zh' ? 'Before (原圖)' : 'Before',
-        labelRight: state.lang === 'zh' ? 'After (對比)' : 'After'
-      };
+    function createEmptyPair() {
+      return { left: null, right: null, labelLeft: null, labelRight: null };
+    }
+
+    function pairLabel(pair, side) {
+      const label = side === 'left' ? pair?.labelLeft : pair?.labelRight;
+      if (label !== null && label !== undefined) return label;
+      if (pair?.isDemo) return t(pair[side].labelKey);
+      return t(side === 'left' ? 'beforeLabel' : 'afterLabel');
     }
 
     function loadFileAsEntry(file) {
       return new Promise((resolve, reject) => {
-        if (!file || !file.type.startsWith('image/')) {
-          reject(new Error('Unsupported image file'));
-          return;
-        }
         const blobUrl = URL.createObjectURL(file);
         const img = new Image();
         img.onload = () => {
           resolve({
             name: file.name || 'clipboard.png',
             size: file.size || 0,
-            type: file.type,
-            width: img.naturalWidth || img.width,
-            height: img.naturalHeight || img.height,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
             img,
             thumbSrc: blobUrl,
             blobUrl,
@@ -2605,66 +2880,73 @@
         };
         img.onerror = () => {
           URL.revokeObjectURL(blobUrl);
-          reject(new Error('Failed to decode image: ' + file.name));
+          reject(new Error(t('decodeFailed') + ' · ' + file.name));
         };
         img.src = blobUrl;
       });
     }
 
-    function assignEntryToCurrentPair(side, entry, autoFit = true) {
-      if (state.pairs.length === 0) {
-        state.pairs.push(createEmptyPair());
-        state.activePairIndex = 0;
-      }
+    function syncExportState() {
+      const { left, right } = getImages();
+      const diffReady = diffPaint?.ready && diffPaint.gain === state.diffGain && diffPaint.style === state.diffStyle;
+      el.btnExport.disabled = !left || !right || (state.mode === 'diff' && !diffReady);
+    }
+
+    function updateWorkspaceUI() {
       const pair = getActivePair();
-      const prevL = pair.left;
-      const prevR = pair.right;
-      const hadAnyImage = Boolean(prevL || prevR);
+      const { left, right } = getImages();
+      const hasImage = Boolean(left || right);
+      const complete = Boolean(left && right);
+      const comparingWithSlider = complete && state.mode === 'slider';
+      el.workspacePrompt.hidden = hasImage;
+      el.btnLoadPair.hidden = !hasImage;
+      el.btnDemo.hidden = !hasImage;
+      el.btnDemo.textContent = t(pair?.isDemo ? 'returnToImages' : 'demoBtn');
+      el.zoomReadout.hidden = !hasImage;
+      el.btnZoomReset.hidden = !hasImage;
+      el.btnZoomReset.disabled = !hasImage;
+      el.btnSwap.hidden = !complete;
+      el.btnSwap.disabled = !complete;
+      el.btnExport.hidden = !complete;
+      el.statusHint.hidden = !hasImage;
+      el.btnHoldCompare.disabled = !complete;
+      el.canvas.tabIndex = hasImage ? 0 : -1;
+      el.cornerLeft.hidden = !left;
+      el.cornerRight.hidden = !right;
+      el.stageHint.hidden = !hasImage || (complete && !comparingWithSlider);
+      el.stageHintText.textContent = comparingWithSlider ? t('dragDivider') : hasImage && !complete ? t('firstImageReady') : '';
+      el.btnCompletePair.hidden = complete || !hasImage;
+      syncExportState();
+    }
 
-      if (side === 'left') {
-        revokeEntryUrl(pair.left);
-        pair.left = entry;
-      } else {
-        revokeEntryUrl(pair.right);
-        pair.right = entry;
-      }
-
-      // Clear demo title if replacing demo images
-      if (pair.isDemo) {
-        pair.isDemo = false;
-        pair.title = '';
-      }
-
-      state.diffDirty = true;
+    function refreshActivePair(fit = true) {
+      const pair = getActivePair();
+      el.inputLabelLeft.value = pairLabel(pair, 'left');
+      el.inputLabelRight.value = pairLabel(pair, 'right');
+      invalidateDiff();
       updateMetadataUI();
       renderQueueUI();
-
-      if (!hadAnyImage || autoFit) {
+      updateWorkspaceUI();
+      updateDiffStatus();
+      if (fit) {
         fitToView();
       } else {
         requestRender();
       }
     }
 
-    function selectPair(index) {
-      if (index < 0 || index >= state.pairs.length) return;
-      // Save current custom labels before switching
-      const cur = getActivePair();
-      if (cur) {
-        cur.labelLeft = el.inputLabelLeft.value;
-        cur.labelRight = el.inputLabelRight.value;
-      }
-
+    function selectPair(index, reset = false) {
+      const pair = state.pairs[index];
+      if (!pair) return;
+      stopPeek();
       state.activePairIndex = index;
-      const next = getActivePair();
-      if (next) {
-        el.inputLabelLeft.value = next.labelLeft;
-        el.inputLabelRight.value = next.labelRight;
+      if (!pair.isDemo) state.lastUserPair = pair;
+      if (reset) {
+        state.splitRatio = 0.5;
+        syncSplitSliderUI();
+        setMode('slider');
       }
-      state.diffDirty = true;
-      updateMetadataUI();
-      renderQueueUI();
-      fitToView();
+      refreshActivePair();
     }
 
     function updateMetadataUI() {
@@ -2675,6 +2957,7 @@
         el.metaLeftText.title = el.metaLeftText.textContent;
       } else {
         el.metaLeftText.textContent = t('notLoadedLeft');
+        el.metaLeftText.removeAttribute('title');
       }
 
       if (right) {
@@ -2688,6 +2971,7 @@
         el.metaRightText.title = el.metaRightText.textContent;
       } else {
         el.metaRightText.textContent = t('notLoadedRight');
+        el.metaRightText.removeAttribute('title');
       }
     }
 
@@ -2719,14 +3003,18 @@
         }
 
         const label = document.createElement('span');
-        const fallbackName = pair.title
+        const fallbackName = (pair.isDemo ? t('demoTitle') : '')
           || (pair.left ? pair.left.name.replace(/\.[^.]+$/, '') : '')
           || (pair.right ? pair.right.name.replace(/\.[^.]+$/, '') : '')
           || (state.lang === 'zh' ? '空白組' : 'Empty');
         label.textContent = `#${idx + 1} ${fallbackName.slice(0, 18)}`;
         card.appendChild(label);
 
-        card.addEventListener('click', () => selectPair(idx));
+        if (idx === state.activePairIndex) card.setAttribute('aria-current', 'true');
+        card.addEventListener('click', (e) => {
+          selectPair(idx);
+          if (e.detail === 0) el.queueList.children[idx].focus();
+        });
         el.queueList.appendChild(card);
       });
     }
@@ -2740,59 +3028,68 @@
       if (p) p.labelRight = el.inputLabelRight.value;
     });
 
-    // File buttons & Swap
-    el.btnLoadLeft.addEventListener('click', () => el.fileInputLeft.click());
-    el.btnLoadRight.addEventListener('click', () => el.fileInputRight.click());
+    function openPairPicker() {
+      if (!state.importing) el.fileInputPair.click();
+    }
 
-    el.fileInputLeft.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) {
-        try {
-          const entry = await loadFileAsEntry(file);
-          assignEntryToCurrentPair('left', entry, false);
-          showToast((state.lang === 'zh' ? '已載入左圖：' : 'Loaded Left: ') + entry.name);
-        } catch (err) {
-          showToast(err.message);
-        }
-      }
-      e.target.value = '';
+    el.btnStartPair.addEventListener('click', openPairPicker);
+    el.btnLoadPair.addEventListener('click', openPairPicker);
+    el.btnLoadLeft.addEventListener('click', () => { if (!state.importing) el.fileInputLeft.click(); });
+    el.btnLoadRight.addEventListener('click', () => { if (!state.importing) el.fileInputRight.click(); });
+    el.btnBatchImport.addEventListener('click', () => { if (!state.importing) el.fileInputBatch.click(); });
+    el.btnCompletePair.addEventListener('click', () => {
+      if (state.importing) return;
+      const pair = getActivePair();
+      (pair.left ? el.fileInputRight : el.fileInputLeft).click();
     });
 
-    el.fileInputRight.addEventListener('change', async (e) => {
-      const file = e.target.files && e.target.files[0];
-      if (file) {
-        try {
-          const entry = await loadFileAsEntry(file);
-          assignEntryToCurrentPair('right', entry, false);
-          showToast((state.lang === 'zh' ? '已載入右圖：' : 'Loaded Right: ') + entry.name);
-        } catch (err) {
-          showToast(err.message);
-        }
-      }
-      e.target.value = '';
-    });
+    function bindFileInput(input, target, limit = Infinity) {
+      input.addEventListener('change', () => {
+        const files = Array.from(input.files || []);
+        input.value = '';
+        if (files.length > limit) showToast(t('chooseUpToTwo'));
+        else if (files.length) importImages(files, target);
+      });
+    }
+
+    bindFileInput(el.fileInputLeft, 'left');
+    bindFileInput(el.fileInputRight, 'right');
+    bindFileInput(el.fileInputPair, 'auto', 2);
+    bindFileInput(el.fileInputBatch, 'auto');
 
     function swapLeftRight() {
       const pair = getActivePair();
-      if (!pair) return;
-      const tmp = pair.left;
-      pair.left = pair.right;
-      pair.right = tmp;
-      state.diffDirty = true;
-      updateMetadataUI();
-      renderQueueUI();
-      requestRender();
-      showToast(state.lang === 'zh' ? '⇄ 已對調左右圖片' : '⇄ Swapped Left & Right');
+      if (!pair?.left || !pair.right) return;
+      [pair.left, pair.right] = [pair.right, pair.left];
+      [pair.labelLeft, pair.labelRight] = [pair.labelRight, pair.labelLeft];
+      refreshActivePair();
     }
 
     el.btnSwap.addEventListener('click', swapLeftRight);
 
-    // Queue controls
-    el.btnToggleQueue.addEventListener('click', () => {
-      state.showQueue = !state.showQueue;
+    function syncAdvancedUI() {
+      el.advancedTools.hidden = !state.showAdvanced;
+      el.btnAdvanced.setAttribute('aria-expanded', String(state.showAdvanced));
+      el.btnAdvanced.classList.toggle('active', state.showAdvanced);
+      el.btnToggleQueue.setAttribute('aria-expanded', String(state.showQueue));
       el.btnToggleQueue.classList.toggle('active', state.showQueue);
-      el.queueTray.classList.toggle('hidden', !state.showQueue);
-      requestRender();
+      el.queueTray.classList.toggle('hidden', !state.showAdvanced || !state.showQueue);
+    }
+
+    el.btnAdvanced.addEventListener('click', () => {
+      if (state.showAdvanced && el.advancedTools.contains(document.activeElement)) el.btnAdvanced.focus();
+      state.showAdvanced = !state.showAdvanced;
+      syncAdvancedUI();
+    });
+
+    el.btnToggleQueue.addEventListener('click', () => {
+      if (!state.showAdvanced) {
+        state.showAdvanced = true;
+        state.showQueue = true;
+      } else {
+        state.showQueue = !state.showQueue;
+      }
+      syncAdvancedUI();
     });
 
     el.btnPrevPair.addEventListener('click', () => {
@@ -2809,17 +3106,7 @@
 
     el.btnAddEmptyPair.addEventListener('click', () => {
       state.pairs.push(createEmptyPair());
-      selectPair(state.pairs.length - 1);
-    });
-
-    el.btnBatchImport.addEventListener('click', () => el.fileInputBatch.click());
-
-    el.fileInputBatch.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      if (files.length > 0) {
-        await handleBatchFiles(files, 'auto');
-      }
-      e.target.value = '';
+      selectPair(state.pairs.length - 1, true);
     });
 
     el.btnRemovePair.addEventListener('click', () => {
@@ -2828,86 +3115,137 @@
       revokeEntryUrl(cur.left);
       revokeEntryUrl(cur.right);
       state.pairs.splice(state.activePairIndex, 1);
-      if (state.pairs.length === 0) {
-        state.pairs.push(createEmptyPair());
-      }
-      const nextIdx = Math.min(state.activePairIndex, state.pairs.length - 1);
-      state.activePairIndex = nextIdx;
-      const p = getActivePair();
-      el.inputLabelLeft.value = p.labelLeft;
-      el.inputLabelRight.value = p.labelRight;
-      state.diffDirty = true;
-      updateMetadataUI();
-      renderQueueUI();
-      fitToView();
+      if (!state.pairs.length) state.pairs.push(createEmptyPair());
+      selectPair(Math.min(state.activePairIndex, state.pairs.length - 1));
     });
 
-    async function handleBatchFiles(fileList, targetZone) {
-      const imageFiles = Array.from(fileList).filter((f) => f.type && f.type.startsWith('image/'));
-      if (imageFiles.length === 0) {
-        showToast(state.lang === 'zh' ? '⚠️ 請選擇支援的圖片格式' : '⚠️ Please drop valid image files');
+    function getEmptyUserPair() {
+      let pair = state.pairs.find((item) => !item.isDemo && !item.left && !item.right);
+      if (!pair) {
+        pair = createEmptyPair();
+        state.pairs.push(pair);
+      }
+      return pair;
+    }
+
+    function orderPair([first, second]) {
+      const before = /(?:^|[^a-z])before(?:[^a-z]|$)/i;
+      const after = /(?:^|[^a-z])after(?:[^a-z]|$)/i;
+      const isReversed = after.test(first.name) && !before.test(first.name)
+        && before.test(second.name) && !after.test(second.name);
+      return isReversed ? [second, first] : [first, second];
+    }
+
+    function confirmImportOrder(entries) {
+      const ordered = [...entries];
+      function showPreviews() {
+        el.importLeftImage.src = ordered[0].thumbSrc;
+        el.importRightImage.src = ordered[1].thumbSrc;
+        el.importLeftName.textContent = ordered[0].name;
+        el.importRightName.textContent = ordered[1].name;
+      }
+      function swapPreviews() {
+        ordered.reverse();
+        showPreviews();
+      }
+      showPreviews();
+      el.importDialog.returnValue = 'cancel';
+      el.btnSwapImport.addEventListener('click', swapPreviews);
+      return new Promise((resolve) => {
+        el.importDialog.addEventListener('close', () => {
+          el.btnSwapImport.removeEventListener('click', swapPreviews);
+          el.importLeftImage.removeAttribute('src');
+          el.importRightImage.removeAttribute('src');
+          resolve(el.importDialog.returnValue === 'confirm' ? ordered : null);
+        }, { once: true });
+        el.importDialog.showModal();
+      });
+    }
+
+    function placeImportedEntry(pair, side, entry) {
+      revokeEntryUrl(pair[side]);
+      pair[side] = entry;
+    }
+
+    const filenameOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    async function importImages(fileList, target) {
+      if (state.importing) return;
+      const files = Array.from(fileList).filter((file) => !file.type || file.type.startsWith('image/'));
+      if (!files.length) {
+        showToast(t('invalidImage'));
         return;
       }
+      const sourcePair = getActivePair();
+      const entries = [];
+      let committed = false;
+      state.importing = true;
+      showToast(t('loadingImages'));
+      try {
+        if (files.length > 1) files.sort((a, b) => filenameOrder.compare(a.name, b.name));
+        for (const file of files) entries.push(await loadFileAsEntry(file));
 
-      // Single file dropped onto Left, Right, or Auto
-      if (imageFiles.length === 1) {
-        const entry = await loadFileAsEntry(imageFiles[0]);
-        let side = targetZone;
-        if (side === 'auto') {
-          const p = getActivePair();
-          side = (!p || !p.left || p.isDemo) ? 'left' : (!p.right ? 'right' : 'left');
+        clearToast();
+        if (!state.pairs.includes(sourcePair)) return;
+        const confirmed = entries.length === 2 ? await confirmImportOrder(orderPair(entries)) : entries;
+        if (!confirmed) return;
+        const sourceIsActive = getActivePair() === sourcePair;
+        if (entries.length > 2) {
+          if (!sourcePair.left && !sourcePair.right) state.pairs.splice(state.pairs.indexOf(sourcePair), 1);
+          const firstNewIndex = state.pairs.length;
+          for (let i = 0; i < entries.length; i += 2) {
+            const pair = createEmptyPair();
+            const [left, right] = entries[i + 1] ? orderPair(entries.slice(i, i + 2)) : [entries[i]];
+            pair.left = left;
+            pair.right = right || null;
+            state.pairs.push(pair);
+          }
+          committed = true;
+          state.showAdvanced = true;
+          state.showQueue = true;
+          syncAdvancedUI();
+          selectPair(firstNewIndex, true);
+          showToast(state.lang === 'zh'
+            ? `已匯入 ${Math.ceil(entries.length / 2)} 組圖片`
+            : `Imported ${Math.ceil(entries.length / 2)} image pairs`);
+          return;
         }
-        assignEntryToCurrentPair(side, entry, true);
-        showToast((side === 'left' ? '◀ ' : '▶ ') + entry.name);
-        return;
-      }
 
-      // Sort naturally so image_before.png / image_after.png or 01.jpg / 02.jpg pair reliably
-      imageFiles.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
-
-      if (imageFiles.length === 2) {
-        const [entryL, entryR] = await Promise.all([
-          loadFileAsEntry(imageFiles[0]),
-          loadFileAsEntry(imageFiles[1])
-        ]);
-        const cur = getActivePair();
-        if (cur) {
-          revokeEntryUrl(cur.left);
-          revokeEntryUrl(cur.right);
-          cur.left = entryL;
-          cur.right = entryR;
-          cur.isDemo = false;
-          cur.title = '';
+        const pair = sourcePair.isDemo ? getEmptyUserPair() : sourcePair;
+        let newComparison = entries.length === 2;
+        let fit = true;
+        if (newComparison) {
+          placeImportedEntry(pair, 'left', confirmed[0]);
+          placeImportedEntry(pair, 'right', confirmed[1]);
+          pair.labelLeft = pair.labelRight = null;
+        } else {
+          const autoSide = !pair.left ? 'left' : !pair.right ? 'right'
+            : (target === 'paste-auto' ? pair.nextPasteSide || 'left' : 'left');
+          const side = target === 'auto' || target === 'paste-auto' ? autoSide : target;
+          const previous = pair[side];
+          const entry = entries[0];
+          fit = !pair.left || !pair.right || previous.width !== entry.width || previous.height !== entry.height;
+          newComparison = !pair[side] && Boolean(pair[side === 'left' ? 'right' : 'left']);
+          placeImportedEntry(pair, side, entry);
+          if (target === 'paste-auto') pair.nextPasteSide = side === 'left' ? 'right' : 'left';
         }
-        state.diffDirty = true;
-        updateMetadataUI();
-        renderQueueUI();
-        fitToView();
-        showToast(state.lang === 'zh' ? `✅ 已配對載入：${entryL.name} ⇄ ${entryR.name}` : `✅ Paired 2 images`);
-        return;
+        committed = true;
+        if (sourceIsActive && (pair !== sourcePair || newComparison)) {
+          selectPair(state.pairs.indexOf(pair), true);
+        } else if (getActivePair() === pair) {
+          refreshActivePair(fit);
+        } else {
+          renderQueueUI();
+        }
+        if (sourceIsActive && document.activeElement === document.body && el.workspacePrompt.hidden) {
+          el.canvas.focus({ preventScroll: true });
+        }
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        if (!committed) entries.forEach(revokeEntryUrl);
+        state.importing = false;
       }
-
-      // 3+ files: batch pair into queue
-      const entries = await Promise.all(imageFiles.map((f) => loadFileAsEntry(f)));
-      if (state.pairs.length === 1 && state.pairs[0].isDemo) {
-        state.pairs = [];
-      }
-      let firstNewIdx = state.pairs.length;
-      for (let i = 0; i < entries.length; i += 2) {
-        const p = createEmptyPair();
-        p.left = entries[i] || null;
-        p.right = entries[i + 1] || null;
-        state.pairs.push(p);
-      }
-      state.showQueue = true;
-      el.btnToggleQueue.classList.add('active');
-      el.queueTray.classList.remove('hidden');
-      selectPair(firstNewIdx);
-      showToast(
-        state.lang === 'zh'
-          ? `📂 已批次匯入 ${entries.length} 張圖片（共新增 ${Math.ceil(entries.length / 2)} 組對比）`
-          : `📂 Imported ${entries.length} images into batch queue`
-      );
     }
 
     // ==================== 3-Zone Drag & Drop + Clipboard Paste ====================
@@ -2943,49 +3281,31 @@
       }
     });
 
-    window.addEventListener('drop', async (e) => {
+    window.addEventListener('drop', (e) => {
       if (!e.dataTransfer || !e.dataTransfer.files || e.dataTransfer.files.length === 0) return;
       e.preventDefault();
       dragDepth = 0;
-      const card = e.target.closest('.drop-zone-card');
+      const card = e.target instanceof Element ? e.target.closest('.drop-zone-card') : null;
       const zone = card ? card.dataset.drop : 'auto';
       el.dropOverlay.classList.remove('visible');
       el.dropOverlay.querySelectorAll('.drop-zone-card').forEach((c) => c.classList.remove('active'));
-      try {
-        await handleBatchFiles(e.dataTransfer.files, zone);
-      } catch (err) {
-        showToast(err.message);
-      }
+      if (!el.importDialog.open) importImages(e.dataTransfer.files, zone);
     });
 
-    window.addEventListener('paste', async (e) => {
-      if (!e.clipboardData || !e.clipboardData.items) return;
-      const imgItems = Array.from(e.clipboardData.items).filter((it) => it.type.startsWith('image/'));
-      if (imgItems.length === 0) return;
+    window.addEventListener('paste', (e) => {
+      if (el.importDialog.open || el.helpModal.open ||
+          (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable]'))) return;
+      if (!e.clipboardData) return;
+      const isImage = (entry) => entry.type.startsWith('image/');
+      const file = Array.from(e.clipboardData.files || []).find(isImage)
+        || Array.from(e.clipboardData.items || []).find(isImage)?.getAsFile();
+      if (!file) return;
       e.preventDefault();
 
-      const file = imgItems[0].getAsFile();
-      if (!file) return;
-
-      let targetSide = state.pasteTarget;
-      if (targetSide === 'auto') {
-        targetSide = state.nextAutoPaste;
-        state.nextAutoPaste = targetSide === 'left' ? 'right' : 'left';
-      }
-
-      const stampedName = `clipboard-${targetSide}-${new Date().toTimeString().slice(0, 8).replace(/:/g, '')}.png`;
-      const namedFile = new File([file], stampedName, { type: file.type || 'image/png' });
-      try {
-        const entry = await loadFileAsEntry(namedFile);
-        assignEntryToCurrentPair(targetSide, entry, false);
-        showToast(
-          state.lang === 'zh'
-            ? `📋 已貼上剪貼簿圖片至「${targetSide === 'left' ? '左圖' : '右圖'}」`
-            : `📋 Pasted image to ${targetSide === 'left' ? 'Left' : 'Right'}`
-        );
-      } catch (err) {
-        showToast(err.message);
-      }
+      const stamp = new Date().toTimeString().slice(0, 8).replace(/:/g, '');
+      const target = state.pasteTarget === 'auto' ? 'paste-auto' : state.pasteTarget;
+      const namedFile = new File([file], `clipboard-${stamp}.${file.type.split('/')[1] || 'png'}`, { type: file.type });
+      importImages([namedFile], target);
     });
 
     // ==================== Procedural Offline Demo Generator ====================
@@ -3122,7 +3442,7 @@
       g.fillText('1px / 2px LINE TEST ||| || |||', cardX + 115, cardY + 285);
     }
 
-    function loadDemoPair() {
+    function createDemoPair() {
       const w = 1280;
       const h = 800;
 
@@ -3172,72 +3492,46 @@
       ctxR.fillText('HIDDEN-ID-2026 · 隱藏浮水印測試', 0, 0);
       ctxR.restore();
 
-      const dataUrlL = canvasL.toDataURL('image/png');
-      const dataUrlR = canvasR.toDataURL('image/png');
+      function demoEntry(img, name, labelKey) {
+        const thumb = document.createElement('canvas');
+        thumb.width = 160;
+        thumb.height = 100;
+        thumb.getContext('2d').drawImage(img, 0, 0, thumb.width, thumb.height);
+        return { name, width: w, height: h, img, labelKey, thumbSrc: thumb.toDataURL('image/png') };
+      }
 
-      const imgL = new Image();
-      const imgR = new Image();
-      let loaded = 0;
-      const onDone = () => {
-        loaded++;
-        if (loaded < 2) return;
-        const pair = createEmptyPair(state.lang === 'zh' ? '範例測試圖' : 'Demo Preset');
-        pair.isDemo = true;
-        pair.labelLeft = state.lang === 'zh' ? 'Before (原始銳利無浮水印)' : 'Before (Original Clean)';
-        pair.labelRight = state.lang === 'zh' ? 'After (微調色+柔化+隱藏浮水印)' : 'After (Toned + Soft + Watermark)';
-        pair.left = {
-          name: 'demo-before-clean.png',
-          size: 0,
-          type: 'image/png',
-          width: w,
-          height: h,
-          img: imgL,
-          thumbSrc: dataUrlL,
-          revokeOnDispose: false
-        };
-        pair.right = {
-          name: 'demo-after-watermarked.png',
-          size: 0,
-          type: 'image/png',
-          width: w,
-          height: h,
-          img: imgR,
-          thumbSrc: dataUrlR,
-          revokeOnDispose: false
-        };
-
-        if (state.pairs.length === 0) {
-          state.pairs.push(pair);
-          state.activePairIndex = 0;
-        } else {
-          const cur = getActivePair();
-          revokeEntryUrl(cur.left);
-          revokeEntryUrl(cur.right);
-          state.pairs[state.activePairIndex] = pair;
-        }
-
-        el.inputLabelLeft.value = pair.labelLeft;
-        el.inputLabelRight.value = pair.labelRight;
-        state.splitRatio = 0.5;
-        syncSplitSliderUI();
-        state.diffDirty = true;
-        updateMetadataUI();
-        renderQueueUI();
-        fitToView();
-      };
-      imgL.onload = onDone;
-      imgR.onload = onDone;
-      imgL.src = dataUrlL;
-      imgR.src = dataUrlR;
+      const pair = createEmptyPair();
+      pair.isDemo = true;
+      pair.left = demoEntry(canvasL, 'demo-before-clean.png', 'demoBefore');
+      pair.right = demoEntry(canvasR, 'demo-after-watermarked.png', 'demoAfter');
+      return pair;
     }
 
+    function openDemoPair() {
+      let pair = state.pairs.find((item) => item.isDemo);
+      if (!pair) {
+        pair = createDemoPair();
+        state.pairs.push(pair);
+      }
+      selectPair(state.pairs.indexOf(pair), true);
+      el.canvas.focus({ preventScroll: true });
+    }
+
+    el.btnStartDemo.addEventListener('click', openDemoPair);
     el.btnDemo.addEventListener('click', () => {
-      loadDemoPair();
-      showToast(state.lang === 'zh' ? '✨ 已載入內建離線測試圖（可試試「2 差異高亮」抓隱藏浮水印！）' : '✨ Loaded offline demo pair');
+      if (!getActivePair()?.isDemo) {
+        openDemoPair();
+        return;
+      }
+      const pair = state.pairs.includes(state.lastUserPair) ? state.lastUserPair : getEmptyUserPair();
+      selectPair(state.pairs.indexOf(pair), true);
+      (el.workspacePrompt.hidden ? el.canvas : el.btnStartPair).focus({ preventScroll: true });
     });
 
     // ==================== PNG Snapshot Export ====================
     function exportComparisonPng() {
+      if (el.btnExport.disabled) return;
+      renderMainCanvas();
       const { viewW, viewH } = getStageSize();
       const scale = 2; // Crisp 2x export
       const outCanvas = document.createElement('canvas');
@@ -3329,7 +3623,14 @@
       });
       el.splitAxisText.textContent = state.splitAxis === 'vertical' ? t('axisVertical') : t('axisHorizontal');
       el.btnFlickerToggle.textContent = state.flickerSide === 'left' ? t('showingLeft') : t('showingRight');
-      state.diffDirty = true;
+      el.canvas.setAttribute('aria-label', t('compareCanvas'));
+      el.modeSegmented.setAttribute('aria-label', state.lang === 'zh' ? '檢視模式' : 'View mode');
+      el.btnCloseHelp.setAttribute('aria-label', state.lang === 'zh' ? '關閉說明' : 'Close help');
+      const pair = getActivePair();
+      el.inputLabelLeft.value = pairLabel(pair, 'left');
+      el.inputLabelRight.value = pairLabel(pair, 'right');
+      updateWorkspaceUI();
+      updateDiffStatus();
       updateMetadataUI();
       renderQueueUI();
       requestRender();
@@ -3340,54 +3641,50 @@
       applyLanguage();
     });
 
-    el.btnHelp.addEventListener('click', () => el.helpModal.classList.add('open'));
-    el.btnCloseHelp.addEventListener('click', () => el.helpModal.classList.remove('open'));
+    el.btnHelp.addEventListener('click', () => el.helpModal.showModal());
+    el.btnCloseHelp.addEventListener('click', () => el.helpModal.close());
     el.helpModal.addEventListener('click', (e) => {
-      if (e.target === el.helpModal) el.helpModal.classList.remove('open');
+      if (e.target !== el.helpModal) return;
+      const rect = el.helpModal.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right || e.clientY < rect.top || e.clientY > rect.bottom) {
+        el.helpModal.close();
+      }
     });
 
     // ==================== Global Keyboard Shortcuts ====================
     window.addEventListener('keydown', (e) => {
-      const tag = document.activeElement ? document.activeElement.tagName : '';
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
-        if (e.key === 'Escape') document.activeElement.blur();
-        return;
-      }
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (!e.repeat) startPeek();
-        return;
-      }
-
-      if (e.key === 'Escape') {
-        el.helpModal.classList.remove('open');
-        return;
-      }
-
+      if (e.defaultPrevented || e.isComposing || el.importDialog.open || el.helpModal.open) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
+      if (e.code === 'Space') {
+        if (e.target === el.canvas && !el.btnHoldCompare.disabled) {
+          e.preventDefault();
+          if (!e.repeat) startPeek();
+        }
+        return;
+      }
+
+      const control = e.target instanceof Element && e.target.closest('input, select, textarea, [contenteditable]');
+      if (control) {
+        if (e.key === 'Escape') control.blur();
+        return;
+      }
+
       const step = e.shiftKey ? 0.1 : 0.01;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      if (e.key.startsWith('Arrow')) {
+        if (e.target !== el.canvas || state.mode !== 'slider') return;
         e.preventDefault();
-        state.splitRatio = Math.max(0, state.splitRatio - step);
+        const direction = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+        state.splitRatio = Math.max(0, Math.min(1, state.splitRatio + step * direction));
         syncSplitSliderUI();
         requestRender();
-      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        state.splitRatio = Math.min(1, state.splitRatio + step);
-        syncSplitSliderUI();
-        requestRender();
-      } else if (e.key === '1') {
-        setMode('slider');
-      } else if (e.key === '2') {
-        setMode('diff');
-      } else if (e.key === '3') {
-        setMode('flicker');
-      } else if (e.key === '4') {
-        setMode('onion');
-      } else if (e.key === '5') {
-        setMode('loupe');
+      } else if (/^[1-5]$/.test(e.key)) {
+        const mode = ['slider', 'diff', 'flicker', 'onion', 'loupe'][Number(e.key) - 1];
+        if (mode !== 'slider' && !state.showAdvanced) {
+          state.showAdvanced = true;
+          syncAdvancedUI();
+        }
+        setMode(mode);
       } else if (e.key.toLowerCase() === 'x') {
         el.btnSplitAxis.click();
       } else if (e.key.toLowerCase() === 's') {
@@ -3407,7 +3704,7 @@
       } else if (e.key === ']') {
         el.btnNextPair.click();
       } else if (e.key === '?' || e.key.toLowerCase() === 'h') {
-        el.helpModal.classList.toggle('open');
+        el.helpModal.showModal();
       } else if (e.key === '+' || e.key === '=') {
         el.btnZoomIn.click();
       } else if (e.key === '-') {
@@ -3416,7 +3713,7 @@
     });
 
     window.addEventListener('keyup', (e) => {
-      if (e.code === 'Space') {
+      if (e.code === 'Space' || (e.key === 'Enter' && e.target === el.btnHoldCompare)) {
         stopPeek();
       }
     });
@@ -3444,7 +3741,8 @@
     ro.observe(el.stage);
 
     // ==================== Boot ====================
-    loadDemoPair();
+    state.pairs.push(createEmptyPair());
+    selectPair(0);
   })();
   </script>
 </body>
